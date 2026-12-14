@@ -306,7 +306,7 @@ export default function RunsPage() {
             </div>
 
             {error && (
-                    <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
+                    <div className="mb-6 rounded-lg border border-destructive/25 bg-destructive/10 px-4 py-3 text-destructive">
                         {error}
                     </div>
                 )}
@@ -412,9 +412,9 @@ export default function RunsPage() {
                                                     </TableCell>
                                                     <TableCell className="text-center">
                                                         {run.is_completed ? (
-                                                            <CheckCircle className="h-5 w-5 text-green-600" />
+                                                            <CheckCircle className="h-5 w-5 text-success" />
                                                         ) : (
-                                                            <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                                                            <AlertTriangle className="h-5 w-5 text-warning" />
                                                         )}
                                                     </TableCell>
                                                     <TableCell>
@@ -440,7 +440,7 @@ export default function RunsPage() {
                                                         )}
                                                     </TableCell>
                                                     <TableCell className="text-sm whitespace-pre-wrap break-words">
-                                                        <span className={!run.is_completed ? "font-semibold text-blue-600" : ""}>
+                                                        <span className={!run.is_completed ? "font-semibold text-warning" : ""}>
                                                             {calculateDuration(run.is_completed, run.usage_info)}
                                                         </span>
                                                     </TableCell>
@@ -449,7 +449,7 @@ export default function RunsPage() {
                                                             {run.initial_context && (
                                                                 <Tooltip>
                                                                     <TooltipTrigger asChild>
-                                                                        <Info className="h-4 w-4 text-green-600 cursor-pointer" />
+                                                                        <Info className="h-4 w-4 cursor-pointer text-success" />
                                                                     </TooltipTrigger>
                                                                     <TooltipContent sideOffset={4} className="max-w-sm whitespace-pre-wrap break-words">
                                                                         <p className="font-semibold text-xs mb-1">Initial Context</p>
@@ -462,7 +462,7 @@ export default function RunsPage() {
                                                             {run.gathered_context && (
                                                                 <Tooltip>
                                                                     <TooltipTrigger asChild>
-                                                                        <Info className="h-4 w-4 text-blue-500 cursor-pointer" />
+                                                                        <Info className="h-4 w-4 cursor-pointer text-gq-gold" />
                                                                     </TooltipTrigger>
                                                                     <TooltipContent sideOffset={4} className="max-w-sm whitespace-pre-wrap break-words">
                                                                         <p className="font-semibold text-xs mb-1">Gathered Context</p>
@@ -520,7 +520,7 @@ export default function RunsPage() {
                                                                         }),
                                                                     );
                                                                     window.open(
-                                                                        `https://app.axiom.co/dograh-of6c/stream/${process.env.NEXT_PUBLIC_AXIOM_LOG_DATASET}?q=${query}`,
+                                                                        `https://app.axiom.co/${process.env.NEXT_PUBLIC_AXIOM_ORG}/stream/${process.env.NEXT_PUBLIC_AXIOM_LOG_DATASET}?q=${query}`,
                                                                         '_blank',
                                                                     );
                                                                 }}

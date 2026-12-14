@@ -135,7 +135,7 @@ def test_dograh_organization_becomes_one_connection_and_a_default():
     (connection,) = connections.values()
     assert json.loads(connection["credentials"]) == {"api_key": "svc-key"}
     assert json.loads(connection["connection_settings"]) == {}
-    assert connection["name"] == "Dograh"
+    assert connection["name"] == "Fcoused"
     [(name, spec)] = configurations
     assert (name, catalog.configurations[0]["uuid"]) == (
         "Organization default",
@@ -213,7 +213,7 @@ def test_identical_setups_share_rows_and_names_stay_unique():
         "Support",
         "Support 2",
     ]
-    # One shared key means one Dograh connection for all three.
+    # One shared key means one Fcoused connection for all three.
     assert len(catalog.connections) == 1
 
 
@@ -454,7 +454,7 @@ async def test_backfill_binds_current_rows_once_and_leaves_history_alone(
 
     assert default in configurations
     assert configurations[default].name == "Organization default"
-    # Dograh default, the Sales BYOK setup, and the draft's voice variant.
+    # Fcoused default, the Sales BYOK setup, and the draft's voice variant.
     assert sorted(row.name for row in configurations.values()) == [
         "Organization default",
         "Sales",

@@ -3,7 +3,7 @@
 import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ITimezoneOption } from 'react-timezone-select';
 import { toast } from 'sonner';
 
@@ -29,7 +29,8 @@ import {
 import { detailFromError } from '@/lib/apiError';
 import { useAuth } from '@/lib/auth';
 
-import CampaignAdvancedSettings, { getTimezoneValue, type TimeSlot } from '../CampaignAdvancedSettings';
+import CampaignAdvancedSettings from '../CampaignAdvancedSettings';
+import CampaignScheduleSettings, { getTimezoneValue, type TimeSlot } from '../CampaignScheduleSettings';
 import CsvUploadSelector from '../CsvUploadSelector';
 import TrafficSplitEditor, { trafficSplitError } from '../TrafficSplitEditor';
 
@@ -40,11 +41,13 @@ export default function NewCampaignPage() {
     // Form state
     const [campaignName, setCampaignName] = useState('');
     const [variants, setVariants] = useState<TrafficVariantRequest[]>([{ workflow_id: 0, workflow_definition_id: null, weight: 100 }]);
-    const [sourceType, setSourceType] = useState<'csv'>('csv');
+    const [sourceType, setSourceType] = useState<'csv' | 'xlsx'>('csv');
     const [sourceId, setSourceId] = useState('');
     const [selectedFileName, setSelectedFileName] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [createError, setCreateError] = useState<string | null>(null);
+    const [onboardingPrefill, setOnboardingPrefill] = useState(false);
+    const onboardingPrefillRead = useRef(false);
 
     // Telephony configurations state
     const [telephonyConfigs, setTelephonyConfigs] = useState<TelephonyConfigurationListItem[]>([]);
@@ -57,6 +60,7 @@ export default function NewCampaignPage() {
     const [fromNumbersCount, setFromNumbersCount] = useState<number>(0);
     const [maxConcurrency, setMaxConcurrency] = useState<string>('');
     const [rateLimitPerSecond, setRateLimitPerSecond] = useState('1');
+    const [callIntervalMinutes, setCallIntervalMinutes] = useState('15');
     // Retry config state
     const [retryEnabled, setRetryEnabled] = useState(true);
     const [maxRetries, setMaxRetries] = useState<string>('2');
@@ -65,7 +69,7 @@ export default function NewCampaignPage() {
     const [retryOnNoAnswer, setRetryOnNoAnswer] = useState(true);
     const [retryOnVoicemail, setRetryOnVoicemail] = useState(true);
     // Schedule config state
-    const [scheduleEnabled, setScheduleEnabled] = useState(false);
+    const [scheduleEnabled, setScheduleEnabled] = useState(true);
     const [scheduleTimezone, setScheduleTimezone] = useState<ITimezoneOption | string>(() => {
         try {
             return Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -74,7 +78,7 @@ export default function NewCampaignPage() {
         }
     });
     const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([
-        { day_of_week: 0, start_time: '09:00', end_time: '17:00' },
+        { day_of_week: -1, start_time: '10:00', end_time: '18:00' },
     ]);
     // Circuit breaker config state
     const [circuitBreakerEnabled, setCircuitBreakerEnabled] = useState(true);
@@ -136,10 +140,13 @@ export default function NewCampaignPage() {
                     max_concurrency?: number | null;
                     rate_limit_per_second?: number;
                     schedule_config?: { enabled: boolean; timezone: string; slots: TimeSlot[] } | null;
+                    call_interval_minutes?: number | null;
                     circuit_breaker?: { enabled: boolean; failure_threshold: number; window_seconds: number; min_calls_in_window: number } | null;
                 } | null }).last_campaign_settings;
 
                 if (last) {
+                    const previousInterval = last.call_interval_minutes ?? 15;
+                    setCallIntervalMinutes(String(previousInterval));
                     setRateLimitPerSecond(String(last.rate_limit_per_second ?? 1));
                     // Pre-populate from last campaign
                     if (last.retry_config) {
@@ -158,7 +165,9 @@ export default function NewCampaignPage() {
                         setRetryOnNoAnswer(retryConfig.retry_on_no_answer);
                         setRetryOnVoicemail(retryConfig.retry_on_voicemail);
                     }
-                    if (last.max_concurrency) {
+                    if (previousInterval > 0) {
+                        setMaxConcurrency('1');
+                    } else if (last.max_concurrency) {
                         setMaxConcurrency(String(last.max_concurrency));
                     }
                     if (last.schedule_config) {
@@ -196,6 +205,38 @@ export default function NewCampaignPage() {
         }
     }, [fetchCampaignDefaults, fetchTelephonyConfigs, user, loading]);
 
+    useEffect(() => {
+        if (onboardingPrefillRead.current || typeof window === 'undefined') return;
+        if (new URLSearchParams(window.location.search).get('onboarding') !== '1') return;
+        onboardingPrefillRead.current = true;
+
+        try {
+            const raw = sessionStorage.getItem('fcoused-onboarding-campaign');
+            if (!raw) return;
+            const draft = JSON.parse(raw) as {
+                workflow_id?: unknown;
+                business_name?: unknown;
+                campaign_name?: unknown;
+                contact_file?: { file_key?: unknown; file_name?: unknown; source_type?: unknown };
+            };
+            const workflowId = Number(draft.workflow_id);
+            const file = draft.contact_file;
+            if (!Number.isInteger(workflowId) || workflowId <= 0 || !file || typeof file.file_key !== 'string') return;
+            if (file.source_type !== 'csv' && file.source_type !== 'xlsx') return;
+
+            const businessName = typeof draft.business_name === 'string' ? draft.business_name.trim() : '';
+            const handedName = typeof draft.campaign_name === 'string' ? draft.campaign_name.trim() : '';
+            setCampaignName(handedName || `${businessName || 'First'} outreach campaign`);
+            setVariants([{ workflow_id: workflowId, workflow_definition_id: null, weight: 100 }]);
+            setSourceId(file.file_key);
+            setSourceType(file.source_type);
+            setSelectedFileName(typeof file.file_name === 'string' ? file.file_name : 'Contact list');
+            setOnboardingPrefill(true);
+        } catch {
+            // Ignore malformed one-time handoff state and leave the normal form usable.
+        }
+    }, []);
+
     // Phone-number count for the selected telephony config drives concurrency
     // bounds. Falls back to the campaign-defaults endpoint's count (org default
     // config) until the configs list resolves.
@@ -216,8 +257,14 @@ export default function NewCampaignPage() {
             return;
         }
 
+        const callIntervalValue = callIntervalMinutes.trim() ? Number(callIntervalMinutes) : null;
+        if (callIntervalValue !== null && (!Number.isInteger(callIntervalValue) || callIntervalValue < 1 || callIntervalValue > 1440)) {
+            toast.error('Call interval must be between 1 and 1440 minutes');
+            return;
+        }
+
         const maxConcurrencyValue = maxConcurrency ? Number(maxConcurrency) : null;
-        if (maxConcurrencyValue !== null && (
+        if (!callIntervalValue && maxConcurrencyValue !== null && (
             !Number.isInteger(maxConcurrencyValue) || maxConcurrencyValue < 1 || maxConcurrencyValue > effectiveLimit
         )) {
             toast.error(`Max concurrent calls must be between 1 and your organization limit (${effectiveLimit})`);
@@ -226,6 +273,11 @@ export default function NewCampaignPage() {
         const dialRate = Number(rateLimitPerSecond);
         if (!Number.isInteger(dialRate) || dialRate < 1 || dialRate > orgConcurrentLimit) {
             toast.error(`Calls started per second must be between 1 and ${orgConcurrentLimit}`);
+            return;
+        }
+
+        if (scheduleEnabled && (!timeSlots.length || timeSlots.some((slot) => slot.start_time >= slot.end_time))) {
+            toast.error('Each calling window must have an end time after its start time');
             return;
         }
 
@@ -270,8 +322,9 @@ export default function NewCampaignPage() {
                     source_id: sourceId,
                     telephony_configuration_id: parseInt(selectedTelephonyConfigId),
                     retry_config: retryConfig,
-                    max_concurrency: maxConcurrencyValue,
+                    max_concurrency: callIntervalValue ? 1 : maxConcurrencyValue,
                     rate_limit_per_second: dialRate,
+                    call_interval_minutes: callIntervalValue,
                     schedule_config: scheduleConfig,
                     circuit_breaker: circuitBreakerConfig,
                 },
@@ -290,6 +343,7 @@ export default function NewCampaignPage() {
 
             if (response.data) {
                 toast.success('Campaign created successfully');
+                if (onboardingPrefill) sessionStorage.removeItem('fcoused-onboarding-campaign');
                 router.push(`/campaigns/${response.data.id}`);
             }
         } catch (error: unknown) {
@@ -308,9 +362,10 @@ export default function NewCampaignPage() {
     };
 
     // Handle CSV file upload
-    const handleFileUploaded = (fileKey: string, fileName: string) => {
+    const handleFileUploaded = (fileKey: string, fileName: string, fileType: 'csv' | 'xlsx') => {
         setSourceId(fileKey);
         setSelectedFileName(fileName);
+        setSourceType(fileType);
         setCreateError(null);
     };
 
@@ -327,6 +382,7 @@ export default function NewCampaignPage() {
                 </Button>
                 <h1 className="text-3xl font-bold mb-2">Create New Campaign</h1>
                 <p className="text-muted-foreground">Set up a new campaign to execute workflows at scale</p>
+                {onboardingPrefill && <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">Your onboarding agent and uploaded contact list are filled in. Choose a telephony configuration and review the campaign before starting it.</p>}
             </div>
 
             <Card>
@@ -401,32 +457,20 @@ export default function NewCampaignPage() {
                                 </p>
                             </div>
 
-                            <div className="space-y-2">
-                                <Label htmlFor="source-type">Data Source Type</Label>
-                                <Select
-                                    value={sourceType}
-                                    onValueChange={(value) => {
-                                        setSourceType(value as 'csv');
-                                        setSourceId('');
-                                        setSelectedFileName('');
-                                    }}
-                                    required
-                                >
-                                    <SelectTrigger id="source-type">
-                                        <SelectValue placeholder="Select source type" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="csv">CSV File</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-sm text-muted-foreground">
-                                    Choose where your contact data is stored
-                                </p>
-                            </div>
-
                             <CsvUploadSelector
                                 onFileUploaded={handleFileUploaded}
                                 selectedFileName={selectedFileName}
+                            />
+
+                            <CampaignScheduleSettings
+                                callIntervalMinutes={callIntervalMinutes}
+                                onCallIntervalMinutesChange={setCallIntervalMinutes}
+                                scheduleEnabled={scheduleEnabled}
+                                onScheduleEnabledChange={setScheduleEnabled}
+                                scheduleTimezone={scheduleTimezone}
+                                onScheduleTimezoneChange={setScheduleTimezone}
+                                timeSlots={timeSlots}
+                                onTimeSlotsChange={setTimeSlots}
                             />
 
                             {/* Advanced Settings */}
@@ -447,6 +491,7 @@ export default function NewCampaignPage() {
                                     <CampaignAdvancedSettings
                                         maxConcurrency={maxConcurrency}
                                         onMaxConcurrencyChange={setMaxConcurrency}
+                                        singleCallMode={Boolean(callIntervalMinutes.trim())}
                                         effectiveLimit={effectiveLimit}
                                         orgConcurrentLimit={orgConcurrentLimit}
                                         fromNumbersCount={availableFromNumbersCount}
@@ -465,12 +510,6 @@ export default function NewCampaignPage() {
                                         onRetryOnNoAnswerChange={setRetryOnNoAnswer}
                                         retryOnVoicemail={retryOnVoicemail}
                                         onRetryOnVoicemailChange={setRetryOnVoicemail}
-                                        scheduleEnabled={scheduleEnabled}
-                                        onScheduleEnabledChange={setScheduleEnabled}
-                                        scheduleTimezone={scheduleTimezone}
-                                        onScheduleTimezoneChange={setScheduleTimezone}
-                                        timeSlots={timeSlots}
-                                        onTimeSlotsChange={setTimeSlots}
                                         circuitBreakerEnabled={circuitBreakerEnabled}
                                         onCircuitBreakerEnabledChange={setCircuitBreakerEnabled}
                                         circuitBreakerFailureThreshold={circuitBreakerFailureThreshold}

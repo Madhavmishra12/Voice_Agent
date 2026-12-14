@@ -24,12 +24,12 @@ interface DispositionChartProps {
 }
 
 const COLORS = [
-  '#3b82f6', // blue-500
-  '#10b981', // emerald-500
-  '#f59e0b', // amber-500
-  '#8b5cf6', // violet-500
-  '#ef4444', // red-500
-  '#6b7280', // gray-500 for "Other"
+  '#d6a84f', // Fcoused gold
+  '#2dc8a6', // success teal
+  '#f0d28a', // soft gold
+  '#c9ef70', // highlight lime
+  '#f87171', // error
+  '#858e9f', // muted / other
 ];
 
 export function DispositionChart({ data }: DispositionChartProps) {
@@ -53,33 +53,38 @@ export function DispositionChart({ data }: DispositionChartProps) {
   };
 
   return (
-    <Card>
+    <Card className="min-w-0 overflow-hidden">
       <CardHeader>
-        <CardTitle>Disposition Distribution</CardTitle>
+        <CardTitle className="break-words leading-tight">Disposition distribution</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-w-0">
         {data.length === 0 ? (
-          <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+          <div className="flex h-[320px] items-center justify-center text-center text-muted-foreground">
             No disposition data available
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={300}>
+          <>
+          <p className="mb-1 text-right text-xs text-muted-foreground">Number of calls</p>
+          <div className="h-[320px] w-full min-w-0 sm:h-[340px]">
+          <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartData}
               layout="horizontal"
-              margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+              margin={{ top: 8, right: 12, left: 4, bottom: 16 }}
             >
               <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
               <XAxis
                 dataKey="disposition"
-                angle={-45}
+                angle={-35}
                 textAnchor="end"
-                height={80}
+                height={92}
+                tickMargin={12}
                 interval={0}
-                tick={{ fontSize: 12 }}
+                tick={{ fontSize: 11 }}
               />
               <YAxis
-                tick={{ fontSize: 12 }}
+                width={36}
+                tick={{ fontSize: 11 }}
               />
               <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="count" radius={[4, 4, 0, 0]}>
@@ -89,6 +94,9 @@ export function DispositionChart({ data }: DispositionChartProps) {
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+          </div>
+          <p className="mt-1 text-center text-xs text-muted-foreground">Disposition</p>
+          </>
         )}
       </CardContent>
     </Card>

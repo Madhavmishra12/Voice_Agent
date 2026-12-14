@@ -375,7 +375,7 @@ export const PhoneCallDialog = ({
                 <DialogHeader>
                     <DialogTitle>Connect phone service</DialogTitle>
                     <DialogDescription>
-                        GrowQR doesn&apos;t sell phone numbers or minutes. Choose how
+                        Fcoused doesn&apos;t sell phone numbers or minutes. Choose how
                         this agent should place and receive calls.
                     </DialogDescription>
                 </DialogHeader>
@@ -409,14 +409,14 @@ export const PhoneCallDialog = ({
                         <div className="space-y-1">
                             <h3 className="text-sm font-medium">Bring your own SIP</h3>
                             <p className="text-sm text-muted-foreground">
-                                Already have a SIP trunk or a PBX? Point it at GrowQR and
+                                Already have a SIP trunk or a PBX? Point it at Fcoused and
                                 keep your existing carrier and numbers.
                                 {sipConfig
                                     ? ` “${sipConfig.name}” is provisioned and waiting for your carrier details.`
                                     : ""}
                             </p>
                             {sipConfig && blockedReason && (
-                                <p className="text-sm text-amber-600 dark:text-amber-500">
+                                <p className="text-sm text-warning">
                                     {blockedReason}
                                 </p>
                             )}
@@ -471,7 +471,7 @@ export const PhoneCallDialog = ({
                         </SelectContent>
                     </Select>
                     {selectedConfigBlocked && (
-                        <p className="text-xs text-amber-600 dark:text-amber-500">
+                        <p className="text-xs text-warning">
                             {selectedConfig?.inactive
                                 ? "This configuration is disabled after repeated connection failures."
                                 : selectedConfig?.outbound_blocked_reason ??
@@ -517,7 +517,7 @@ export const PhoneCallDialog = ({
                     ) : selectedConfigBlocked ? (
                         // Never claim a fallback here: providers that require a
                         // caller ID reject the call outright when none exists.
-                        <div className="text-xs text-amber-600 dark:text-amber-500">
+                        <div className="text-xs text-warning">
                             No phone numbers in this configuration.
                         </div>
                     ) : (
@@ -580,8 +580,8 @@ export const PhoneCallDialog = ({
                     )}
                 </div>
             </DialogFooter>
-            {callError && <div className="text-red-500 text-sm mt-2">{callError}</div>}
-            {callSuccessMsg && <div className="text-green-600 text-sm mt-2">{callSuccessMsg}</div>}
+            {callError && <div className="mt-2 text-sm text-destructive">{callError}</div>}
+            {callSuccessMsg && <div className="mt-2 text-sm text-success">{callSuccessMsg}</div>}
         </>
     );
 

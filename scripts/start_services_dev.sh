@@ -56,6 +56,28 @@ SERVICE_COMMANDS=(
   "python -m arq api.tasks.arq.WorkerSettings --custom-log-dict api.tasks.arq.LOG_CONFIG"
 )
 
+# Background workers are long-lived dependencies for scheduled outbound calls.
+# Redis or Postgres restarts can make one exit; keep restarting it so callbacks
+# already stored in the database are picked up when the dependency returns.
+restart_service_forever() {
+  local name="$1"
+  local command="$2"
+  local status
+  local -a command_parts
+
+  read -r -a command_parts <<< "$command"
+  trap 'exit 0' INT TERM
+
+  while true; do
+    set +e
+    "${command_parts[@]}"
+    status=$?
+    set -e
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $name exited with status $status; restarting in 5 seconds" >&2
+    sleep 5
+  done
+}
+
 ###############################################################################
 ### 3) Activate virtual environment
 ###############################################################################
@@ -181,15 +203,30 @@ for i in "${!SERVICE_NAMES[@]}"; do
   cmd="${SERVICE_COMMANDS[$i]}"
   echo "→ Starting $name"
 
-  (
-    cd "$BASE_DIR"
+  if [[ "$name" == "ari_manager" || "$name" == "campaign_orchestrator" || "$name" == "arq" ]]; then
     if [[ "$LOG_TO_FILE" == "true" ]]; then
-      export LOG_FILE_PATH="$LOG_DIR/$name.log"
-      exec $cmd >>"$LOG_DIR/$name.log" 2>&1
+      (
+        cd "$BASE_DIR"
+        export LOG_FILE_PATH="$LOG_DIR/$name.log"
+        restart_service_forever "$name" "$cmd"
+      ) >>"$LOG_DIR/$name.log" 2>&1 &
     else
-      exec $cmd
+      (
+        cd "$BASE_DIR"
+        restart_service_forever "$name" "$cmd"
+      ) &
     fi
-  ) &
+  else
+    (
+      cd "$BASE_DIR"
+      if [[ "$LOG_TO_FILE" == "true" ]]; then
+        export LOG_FILE_PATH="$LOG_DIR/$name.log"
+        exec $cmd >>"$LOG_DIR/$name.log" 2>&1
+      else
+        exec $cmd
+      fi
+    ) &
+  fi
 
   pid=$!
   echo $pid >"$RUN_DIR/$name.pid"

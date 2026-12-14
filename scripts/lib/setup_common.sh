@@ -563,38 +563,3 @@ HOOK_EOF
     chmod +x "$hook_path"
 }
 
-dograh_download_bundle_file_for_ref() {
-    local destination=$1
-    local remote_path=$2
-    local ref=${3:-main}
-    local raw_base="https://raw.githubusercontent.com/dograh-hq/dograh/$ref"
-    local fallback_base="https://raw.githubusercontent.com/dograh-hq/dograh/main"
-
-    if ! curl -fsSL -o "$destination" "$raw_base/$remote_path"; then
-        dograh_warn "Warning: '$remote_path' not found at '$ref' - falling back to main"
-        curl -fsSL -o "$destination" "$fallback_base/$remote_path"
-    fi
-}
-
-dograh_download_init_support_bundle() {
-    local project_dir=$1
-    local ref=${2:-main}
-
-    mkdir -p "$project_dir/scripts/lib" "$project_dir/deploy/templates"
-
-    mkdir -p "$project_dir/scripts"
-    dograh_download_bundle_file_for_ref "$project_dir/scripts/lib/setup_common.sh" "scripts/lib/setup_common.sh" "$ref"
-    dograh_download_bundle_file_for_ref "$project_dir/scripts/run_dograh_init.sh" "scripts/run_dograh_init.sh" "$ref"
-    chmod +x "$project_dir/scripts/run_dograh_init.sh"
-    dograh_download_bundle_file_for_ref "$project_dir/deploy/templates/nginx.remote.conf.template" "deploy/templates/nginx.remote.conf.template" "$ref"
-    dograh_download_bundle_file_for_ref "$project_dir/deploy/templates/turnserver.remote.conf.template" "deploy/templates/turnserver.remote.conf.template" "$ref"
-}
-
-dograh_download_remote_support_bundle() {
-    local project_dir=$1
-    local ref=${2:-main}
-
-    dograh_download_bundle_file_for_ref "$project_dir/remote_up.sh" "remote_up.sh" "$ref"
-    chmod +x "$project_dir/remote_up.sh"
-    dograh_download_init_support_bundle "$project_dir" "$ref"
-}

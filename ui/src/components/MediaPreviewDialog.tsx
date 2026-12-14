@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { PostHogEvent } from '@/constants/posthog-events';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { downloadFile, getSignedUrl } from '@/lib/files';
+import { downloadFile, downloadTextFile, getSignedUrl } from '@/lib/files';
 
 export function MediaPreviewDialog() {
     const [isOpen, setIsOpen] = useState(false);
@@ -26,47 +26,56 @@ export function MediaPreviewDialog() {
     const [recordingKey, setRecordingKey] = useState<string | null>(null);
     const [transcriptKey, setTranscriptKey] = useState<string | null>(null);
     const [mediaLoading, setMediaLoading] = useState(false);
+    const [audioUnavailable, setAudioUnavailable] = useState(false);
 
     const openPreview = useCallback(
-        async (recordingUrl: string | null, transcriptUrl: string | null, runId: number) => {
-            if (!recordingUrl && !transcriptUrl) return;
+        async (
+            recordingUrl: string | null,
+            transcriptUrl: string | null,
+            runId: number,
+            fallbackTranscript: string | null = null,
+        ) => {
+            if (!recordingUrl && !transcriptUrl && !fallbackTranscript?.trim()) return;
             setMediaLoading(true);
             setAudioSignedUrl(null);
-            setTranscriptContent(null);
+            setTranscriptContent(fallbackTranscript?.trim() || null);
             setRecordingKey(recordingUrl);
             setTranscriptKey(transcriptUrl);
             setSelectedRunId(runId);
+            setAudioUnavailable(!recordingUrl);
             setIsOpen(true);
 
-            const [audioResult, transcriptResult] = await Promise.all([
-                recordingUrl ? getSignedUrl(recordingUrl) : null,
-                transcriptUrl ? getSignedUrl(transcriptUrl, true) : null,
-            ]);
+            try {
+                const [audioResult, transcriptResult] = await Promise.all([
+                    recordingUrl ? getSignedUrl(recordingUrl) : null,
+                    transcriptUrl ? getSignedUrl(transcriptUrl, true) : null,
+                ]);
 
-            if (audioResult) {
-                setAudioSignedUrl(audioResult);
-            }
+                if (audioResult) {
+                    setAudioSignedUrl(audioResult);
+                } else if (recordingUrl) {
+                    setAudioUnavailable(true);
+                }
 
-            if (transcriptResult) {
-                try {
+                if (transcriptResult) {
                     const response = await fetch(transcriptResult);
                     if (!response.ok) {
                         throw new Error(`Failed to fetch transcript: ${response.status}`);
                     }
                     const text = await response.text();
-                    setTranscriptContent(text);
+                    if (text.trim()) setTranscriptContent(text);
                     posthog.capture(PostHogEvent.TRANSCRIPT_VIEWED, {
                         run_id: runId,
                         source: 'media_preview_dialog',
                         transcript_length: text.length,
                     });
-                } catch (error) {
-                    console.error('Error fetching transcript:', error);
-                    toast.error('Failed to load transcript');
                 }
+            } catch (error) {
+                console.error('Error loading run preview:', error);
+                if (!fallbackTranscript?.trim()) toast.error('Failed to load transcript');
+            } finally {
+                setMediaLoading(false);
             }
-
-            setMediaLoading(false);
         },
         [],
     );
@@ -114,6 +123,15 @@ export function MediaPreviewDialog() {
                         />
                     )}
 
+                    {!mediaLoading && audioUnavailable && (
+                        <p className="mt-4 rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+                            {recordingKey
+                                ? 'The call recording could not be loaded.'
+                                : 'No call recording was saved for this run.'}
+                            {transcriptContent && ' The transcript is available below.'}
+                        </p>
+                    )}
+
                     {!mediaLoading && transcriptContent && (
                         <div className="mt-4 space-y-2">
                             <div className="flex items-center justify-between gap-2">
@@ -145,8 +163,17 @@ export function MediaPreviewDialog() {
                                     Download Recording
                                 </Button>
                             )}
-                            {transcriptKey && (
-                                <Button variant="outline" onClick={() => downloadFile(transcriptKey)}>
+                            {(transcriptKey || transcriptContent) && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        if (transcriptKey) {
+                                            void downloadFile(transcriptKey);
+                                        } else if (transcriptContent) {
+                                            downloadTextFile(transcriptContent, `run-${selectedRunId ?? 'transcript'}-transcript.txt`);
+                                        }
+                                    }}
+                                >
                                     Download Transcript
                                 </Button>
                             )}
@@ -161,32 +188,44 @@ export function MediaPreviewDialog() {
 interface MediaPreviewButtonProps {
     recordingUrl: string | null | undefined;
     transcriptUrl: string | null | undefined;
+    transcriptText?: string | null;
+    buttonLabel?: string;
     runId: number;
-    onOpenPreview: (recordingUrl: string | null, transcriptUrl: string | null, runId: number) => void;
+    onOpenPreview: (
+        recordingUrl: string | null,
+        transcriptUrl: string | null,
+        runId: number,
+        transcriptText?: string | null,
+    ) => void;
     onSelect?: (runId: number) => void;
 }
 
 export function MediaPreviewButton({
     recordingUrl,
     transcriptUrl,
+    transcriptText,
+    buttonLabel,
     runId,
     onOpenPreview,
     onSelect,
 }: MediaPreviewButtonProps) {
-    if (!recordingUrl && !transcriptUrl) return null;
+    if (!recordingUrl && !transcriptUrl && !transcriptText?.trim()) return null;
 
     const handleOpen = () => {
         onSelect?.(runId);
-        onOpenPreview(recordingUrl ?? null, transcriptUrl ?? null, runId);
+        onOpenPreview(recordingUrl ?? null, transcriptUrl ?? null, runId, transcriptText ?? null);
     };
 
     return (
         <Button
             variant="outline"
-            size="icon"
+            size={buttonLabel ? 'sm' : 'icon'}
             onClick={handleOpen}
+            aria-label={buttonLabel ?? 'Preview recording and transcript'}
+            className={buttonLabel ? 'gap-2' : undefined}
         >
             <Headphones className="h-4 w-4" />
+            {buttonLabel}
         </Button>
     );
 }

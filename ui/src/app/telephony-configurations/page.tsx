@@ -177,7 +177,7 @@ export default function TelephonyConfigurationsPage() {
       <PageLayout title="Telephony configurations" description={<>Connect one or more telephony provider accounts. Each campaign uses one
         configuration; inbound calls are routed to the right one by account ID.{" "}
         <a
-          href="https://docs.dograh.com/integrations/telephony/overview"
+          href="https://fcoused.com/integrations/telephony/overview"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-0.5 underline"
@@ -185,7 +185,7 @@ export default function TelephonyConfigurationsPage() {
           Learn more <ExternalLink className="h-3 w-3" />
         </a></>}>
         {telnyxMissingWebhookPublicKeyCount > 0 && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          <div className="rounded-md border border-warning/30 bg-accent p-4 text-gq-secondary-text">
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
               <div className="space-y-1 text-sm">
@@ -208,7 +208,7 @@ export default function TelephonyConfigurationsPage() {
         )}
 
         {vonageMissingSignatureSecretCount > 0 && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          <div className="rounded-md border border-warning/30 bg-accent p-4 text-gq-secondary-text">
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
               <div className="space-y-1 text-sm">
@@ -267,7 +267,7 @@ export default function TelephonyConfigurationsPage() {
                           item.is_ready_for_outbound === false && (
                           <Badge
                             variant="outline"
-                            className="gap-1 border-amber-400 text-amber-700 dark:border-amber-700 dark:text-amber-400"
+                            className="gap-1 border-warning/50 text-warning"
                           >
                             <AlertTriangle className="h-3 w-3" />
                             Setup incomplete
@@ -285,7 +285,7 @@ export default function TelephonyConfigurationsPage() {
                         </span>
                       )}
                       {!item.inactive && item.outbound_blocked_reason && (
-                        <span className="text-sm text-amber-700 dark:text-amber-500">
+                        <span className="text-sm text-warning">
                           {item.outbound_blocked_reason}
                         </span>
                       )}

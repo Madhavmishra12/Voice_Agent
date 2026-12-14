@@ -1,4 +1,4 @@
-"""Optional once-per-organization provisioning of Dograh-managed services.
+"""Optional once-per-organization provisioning of Fcoused-managed services.
 
 Bootstrapping mints an MPS service key, stores it as the organization's
 default model configuration, and provisions owner-scoped managed SIP
@@ -33,8 +33,8 @@ from api.services.configuration.model_connections import (
 from api.services.mps_billing import ensure_hosted_mps_billing_account_v2
 from api.services.mps_service_key_client import mps_service_key_client
 
-MANAGED_SERVICE_KEY_NAME = "Default Dograh Model Service Key"
-MANAGED_CONNECTION_NAME = "Dograh"
+MANAGED_SERVICE_KEY_NAME = "Default Fcoused Model Service Key"
+MANAGED_CONNECTION_NAME = "Fcoused"
 DEFAULT_CONFIGURATION_NAME = "Organization default"
 
 # A holder that dies mid-provisioning leaves its lease pending. This bounds how
@@ -52,7 +52,7 @@ async def ensure_organization_bootstrapped(
     *,
     created_by: str,
 ) -> bool:
-    """Optionally ensure an organization has Dograh-managed models and SIP.
+    """Optionally ensure an organization has Fcoused-managed models and SIP.
 
     When managed services are disabled, returns immediately and does not make
     network calls. Otherwise, an organization that has completed bootstrap
@@ -70,7 +70,7 @@ async def ensure_organization_bootstrapped(
     """
     if not ENABLE_DOGRAH_MANAGED_SERVICES:
         # Self-hosted deployments bring their own model and telephony accounts.
-        # Do not call Dograh's MPS or create a managed default behind the user's
+        # Do not call Fcoused's MPS or create a managed default behind the user's
         # back; they can configure provider connections in the UI instead.
         return True
 
@@ -228,7 +228,7 @@ async def provision_managed_sip_connectivity(
     *,
     created_by: str,
 ) -> bool:
-    """Provision the organization's Dograh-managed SIP connectivity.
+    """Provision the organization's Fcoused-managed SIP connectivity.
 
     MPS owns the Cloudonix domain. OSS allocations are owned by ``created_by``;
     hosted allocations are owned by ``organization_id``. Model configuration

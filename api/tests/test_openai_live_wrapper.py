@@ -315,7 +315,7 @@ async def test_muted_startup_greeting_reaches_playback_and_releases_initial_mute
         api_key="test-key", backend_model="gpt-5.4-mini"
     )
     context = LLMContext()
-    service._context = context  # Dograh's engine initializes this before greeting.
+    service._context = context  # Fcoused's engine initializes this before greeting.
     turns, _ = _create_realtime_user_turn_config("openai_realtime", "gpt-live-1")
     aggregators = LLMContextAggregatorPair(
         context,

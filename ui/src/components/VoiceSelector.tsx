@@ -348,7 +348,7 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
                     <div className="flex-1 overflow-y-auto min-h-0 max-h-[320px] p-2 space-y-1">
                         {error ? (
                             <div className="py-4 text-center">
-                                <p role="alert" className="text-sm text-red-500">{error}</p>
+                                <p role="alert" className="text-sm text-destructive">{error}</p>
                                 <Button type="button" variant="ghost" size="sm" onClick={handleReload}>Retry</Button>
                             </div>
                             ) : isLoading ? (

@@ -122,10 +122,10 @@ def _resolve_error_owner(
     owner the seam declared: the seam knows whose credentials were in play,
     which the shape of the exception cannot tell us. ``system_error`` used to
     force operator here, which silently overrode seams that had correctly said
-    "user" and made every unclassifiable provider error look like a Dograh bug.
+    "user" and made every unclassifiable provider error look like a Fcoused bug.
 
     An unstated owner still falls back to operator — an unattributed failure is
-    Dograh's to investigate until a seam claims otherwise.
+    Fcoused's to investigate until a seam claims otherwise.
     """
 
     if error_type in (ErrorType.CONFIG_ERROR, ErrorType.QUOTA_ERROR):
@@ -180,7 +180,7 @@ def _external_message(source: ErrorSource, error_type: ErrorType) -> str:
         return f"The {label} account has insufficient quota or credits."
     if error_type == ErrorType.PROVIDER_ERROR:
         return f"The external {label} service is temporarily unavailable."
-    return f"Dograh encountered an internal error while processing {label}."
+    return f"Fcoused encountered an internal error while processing {label}."
 
 
 def _valid_http_status(value: object) -> int | None:
@@ -651,7 +651,7 @@ def failure_metadata_for_processor(processor: object | None) -> ServiceFailureMe
         # path if the configuration registry is unavailable during startup.
         pass
 
-    # A Dograh-prefixed wrapper is not sufficient evidence that the dependency is
+    # A Fcoused-prefixed wrapper is not sufficient evidence that the dependency is
     # operator-owned; several BYOK adapters use that prefix. Only factory metadata
     # is authoritative for ownership.
     return ServiceFailureMetadata(source, provider, ErrorOwner.OPERATOR)

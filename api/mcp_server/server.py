@@ -10,7 +10,6 @@ from api.mcp_server.tools.catalog import (
     list_tools,
 )
 from api.mcp_server.tools.create_workflow import create_workflow
-from api.mcp_server.tools.docs_search import list_docs, read_doc, search_docs
 from api.mcp_server.tools.get_workflow_code import get_workflow_code
 from api.mcp_server.tools.node_types import get_node_type, list_node_types
 from api.mcp_server.tools.save_workflow import save_workflow
@@ -46,13 +45,3 @@ _GUIDE_TOOL_ANNOTATIONS = ToolAnnotations(
 )
 
 mcp.tool(get_voice_prompting_guide, annotations=_GUIDE_TOOL_ANNOTATIONS)
-
-_DOCS_TOOL_ANNOTATIONS = ToolAnnotations(
-    readOnlyHint=True,
-    idempotentHint=True,
-    destructiveHint=False,
-    openWorldHint=False,
-)
-
-for _tool in (list_docs, read_doc, search_docs):
-    mcp.tool(_tool, annotations=_DOCS_TOOL_ANNOTATIONS)

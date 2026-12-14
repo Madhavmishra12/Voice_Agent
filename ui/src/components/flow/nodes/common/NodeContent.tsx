@@ -25,7 +25,7 @@ interface NodeContentProps {
 }
 
 // Get badge styling based on node type
-const DEFAULT_BADGE = { label: 'Node', className: 'bg-zinc-500 text-white' };
+const DEFAULT_BADGE = { label: 'Node', className: 'border border-border bg-raised text-gq-secondary-text' };
 
 export const NodeContent = ({
     selected,

@@ -21,7 +21,7 @@ function AppHeader() {
         <Button variant="ghost" size="icon" onClick={toggleSidebar} aria-label="Open menu" className="md:hidden">
           <Menu className="h-5 w-5" />
         </Button>
-        <Link href="/" className="text-lg font-bold md:hidden">GrowQR</Link>
+        <Link href="/" className="text-lg font-bold md:hidden">Fcoused</Link>
       </div>
     </header>
   );
@@ -42,7 +42,7 @@ function BackendStatusBanner() {
   return (
     <div
       role="alert"
-      className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100"
+      className="border-b border-warning/30 bg-accent px-4 py-3 text-gq-gold"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
@@ -57,7 +57,7 @@ function BackendStatusBanner() {
           size="sm"
           onClick={() => void refresh()}
           disabled={loading}
-          className="h-8 shrink-0 border-amber-400 bg-transparent text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-100 dark:hover:bg-amber-900/40"
+          className="h-8 shrink-0 border-warning/40 bg-transparent text-gq-gold hover:bg-accent"
         >
           <RefreshCw className="h-4 w-4" />
           Retry
@@ -74,9 +74,14 @@ interface AppLayoutProps {
 const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const pathname = usePathname();
 
+  // Standalone experiences have no dashboard navigation or backend-status chrome.
+  if (pathname === "/demo" || pathname === "/onboarding/setup") {
+    return <div className="min-h-[100svh] w-full">{children}</div>;
+  }
+
   // Check if current route should have sidebar
-  // Hide sidebar for root (/), /handler routes (Stack Auth routes), and /auth routes
-  const shouldShowSidebar = pathname !== "/" && !pathname.startsWith("/handler") && !pathname.startsWith("/auth");
+  // Hide sidebar for root (/), auth routes, and the full-page setup wizard.
+  const shouldShowSidebar = pathname !== "/" && !pathname.startsWith("/handler") && !pathname.startsWith("/auth") && pathname !== "/onboarding/setup";
 
   // Only match the exact editor page /workflow/<id>, not sub-routes like /workflow/<id>/runs
   const isWorkflowEditor = /^\/workflow\/\d+$/.test(pathname);
@@ -89,7 +94,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         <LeadFormsProvider>
           <div className="flex min-h-screen w-full">
             <AppSidebar />
-            <SidebarInset className="flex-1">
+            <SidebarInset className="min-w-0 flex-1">
               <BackendStatusBanner />
               {!isWorkflowEditor && <AppHeader />}
 

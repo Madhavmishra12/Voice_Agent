@@ -103,7 +103,7 @@ export default function SuperadminPage() {
                             </div>
 
                             {error?.target === "provider" && (
-                                <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
+                                <div className="rounded-lg border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                                     {error.message}
                                 </div>
                             )}
@@ -148,7 +148,7 @@ export default function SuperadminPage() {
                             </div>
 
                             {error?.target === "email" && (
-                                <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
+                                <div className="rounded-lg border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                                     {error.message}
                                 </div>
                             )}

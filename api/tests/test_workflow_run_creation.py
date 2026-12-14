@@ -3,7 +3,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from api.services.workflow.run_creation import prepare_workflow_run_inputs
+from api.services.workflow.run_creation import (
+    callback_definition_to_run,
+    prepare_workflow_run_inputs,
+)
 
 
 def _workflow():
@@ -12,6 +15,7 @@ def _workflow():
         template_context_variables={"name": "workflow", "workflow_only": "kept"},
         released_definition=SimpleNamespace(
             id=77,
+            status="published",
             template_context_variables={
                 "name": "published",
                 "published_only": "kept",
@@ -167,3 +171,38 @@ async def test_prepare_inputs_reports_the_callers_draft_intent(use_draft):
 
     assert run_inputs.use_draft is use_draft
     assert run_inputs.definition_id == 77
+
+
+@pytest.mark.asyncio
+async def test_callback_uses_live_version_when_source_run_used_a_draft():
+    workflow = _workflow()
+    workflow.organization_id = 9
+    client = SimpleNamespace(
+        get_workflow_definition=AsyncMock(
+            return_value=SimpleNamespace(id=88, status="draft")
+        )
+    )
+
+    definition_id = await callback_definition_to_run(
+        client, workflow, preferred_definition_id=88
+    )
+
+    assert definition_id == 77
+    client.get_workflow_definition.assert_awaited_once_with(33, 88, 9)
+
+
+@pytest.mark.asyncio
+async def test_callback_preserves_a_published_source_version():
+    workflow = _workflow()
+    workflow.organization_id = 9
+    client = SimpleNamespace(
+        get_workflow_definition=AsyncMock(
+            return_value=SimpleNamespace(id=88, status="archived")
+        )
+    )
+
+    definition_id = await callback_definition_to_run(
+        client, workflow, preferred_definition_id=88
+    )
+
+    assert definition_id == 88

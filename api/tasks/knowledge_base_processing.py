@@ -1,10 +1,11 @@
 """ARQ background task for processing knowledge base documents.
 
-Document conversion and chunking live in the Model Proxy Service (MPS);
-this task downloads the file from S3, calls MPS, then handles the embedding
-and DB writes locally.
+Downloads the file from storage, converts and chunks it locally
+(api.services.local_document_processor), then embeds it with the
+organization's own embedding provider and writes the chunks to the DB.
 """
 
+import asyncio
 import os
 import tempfile
 
@@ -13,7 +14,9 @@ from loguru import logger
 from api.db import db_client
 from api.db.models import KnowledgeBaseChunkModel
 from api.services.gen_ai import build_embedding_service
-from api.services.mps_service_key_client import mps_service_key_client
+from api.services.local_document_processor import (
+    process_document as process_document_locally,
+)
 from api.services.storage import storage_fs
 
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
@@ -25,7 +28,7 @@ async def _embed_texts_in_batches(
     texts: list[str],
     batch_size: int = EMBEDDING_BATCH_SIZE,
 ) -> list[list[float]]:
-    """Generate embeddings in bounded batches for provider/MPS stability."""
+    """Generate embeddings in bounded batches for provider stability."""
     embeddings: list[list[float]] = []
     for start in range(0, len(texts), batch_size):
         batch = texts[start : start + batch_size]
@@ -45,14 +48,14 @@ async def process_knowledge_base_document(
     max_tokens: int = 128,
     retrieval_mode: str = "chunked",
 ):
-    """Process a knowledge base document via MPS: download, call MPS, embed, store.
+    """Process a knowledge base document locally: download, convert, embed, store.
 
     Args:
         ctx: ARQ context
         document_id: Database ID of the document
         s3_key: S3 key where the file is stored
         organization_id: Organization ID
-        created_by_provider_id: Uploading user's provider ID (for OSS-mode auth to MPS)
+        created_by_provider_id: Uploading user's provider ID
         max_tokens: Maximum number of tokens per chunk (default: 128)
         retrieval_mode: "chunked" for vector search or "full_document" for full text
     """
@@ -173,21 +176,20 @@ async def process_knowledge_base_document(
                     f"model={embeddings_model}"
                 )
 
-        logger.info(f"Delegating document processing to MPS (mode={retrieval_mode})")
-        mps_response = await mps_service_key_client.process_document(
-            file_path=temp_file_path,
-            filename=filename,
-            content_type=mime_type or "application/octet-stream",
-            retrieval_mode=retrieval_mode,
-            max_tokens=max_tokens,
-            organization_id=organization_id,
-            created_by=created_by_provider_id,
+        logger.info(f"Processing document locally (mode={retrieval_mode})")
+        doc_result = await asyncio.to_thread(
+            process_document_locally,
+            temp_file_path,
+            filename,
+            mime_type,
+            retrieval_mode,
+            max_tokens,
         )
 
-        docling_metadata = mps_response.get("docling_metadata", {})
+        docling_metadata = doc_result.get("docling_metadata", {})
 
         if retrieval_mode == "full_document":
-            full_text = mps_response.get("full_text") or ""
+            full_text = doc_result.get("full_text") or ""
             await db_client.update_document_full_text(document_id, full_text)
             await db_client.update_document_status(
                 document_id,
@@ -225,13 +227,13 @@ async def process_knowledge_base_document(
             resolve_correlation=True,
         )
 
-        mps_chunks = mps_response.get("chunks", [])
-        if not mps_chunks:
-            logger.warning(f"Document {document_id}: MPS returned zero chunks")
+        doc_chunks = doc_result.get("chunks", [])
+        if not doc_chunks:
+            logger.warning(f"Document {document_id}: no chunks produced")
 
         chunk_records = []
         chunk_texts = []
-        for chunk in mps_chunks:
+        for chunk in doc_chunks:
             contextualized = chunk.get("contextualized_text") or chunk["chunk_text"]
             chunk_records.append(
                 KnowledgeBaseChunkModel(

@@ -1,7 +1,7 @@
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import Float, cast, func
+from sqlalchemy import Float, Text, cast, func, or_
 from sqlalchemy.future import select
 from sqlalchemy.orm import joinedload, selectinload
 
@@ -150,6 +150,104 @@ class WorkflowRunClient(BaseDBClient):
         async with self.async_session() as session:
             result = await session.execute(select(WorkflowRunModel))
             return result.scalars().all()
+
+    async def search_organization_transcripts(
+        self,
+        organization_id: int,
+        search: str | None = None,
+        workflow_name: str | None = None,
+        mode: str | None = None,
+        limit: int = 25,
+        offset: int = 0,
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Search stored transcripts and conversation logs within an organization."""
+        async with self.async_session() as session:
+            query = (
+                select(WorkflowRunModel, WorkflowModel.name)
+                .join(WorkflowModel, WorkflowRunModel.workflow_id == WorkflowModel.id)
+                .where(
+                    WorkflowModel.organization_id == organization_id,
+                    or_(
+                        WorkflowRunModel.transcript_url.is_not(None),
+                        func.json_array_length(WorkflowRunModel.logs["conversation"])
+                        > 0,
+                    ),
+                )
+            )
+
+            if workflow_name:
+                query = query.where(
+                    func.lower(WorkflowModel.name) == workflow_name.lower()
+                )
+            if mode:
+                query = query.where(WorkflowRunModel.mode == mode)
+
+            if search:
+                # Search persisted realtime transcript events as well as call
+                # metadata. Escape LIKE metacharacters so user input is literal.
+                escaped_search = (
+                    search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                )
+                pattern = f"%{escaped_search}%"
+                query = query.where(
+                    or_(
+                        cast(WorkflowRunModel.logs, Text).ilike(pattern, escape="\\"),
+                        cast(WorkflowRunModel.initial_context, Text).ilike(
+                            pattern, escape="\\"
+                        ),
+                        cast(WorkflowRunModel.gathered_context, Text).ilike(
+                            pattern, escape="\\"
+                        ),
+                        WorkflowModel.name.ilike(pattern, escape="\\"),
+                        WorkflowRunModel.name.ilike(pattern, escape="\\"),
+                        cast(WorkflowRunModel.id, Text).ilike(pattern, escape="\\"),
+                    )
+                )
+
+            count_result = await session.execute(
+                select(func.count()).select_from(query.subquery())
+            )
+            total_count = int(count_result.scalar() or 0)
+
+            result = await session.execute(
+                query.order_by(
+                    WorkflowRunModel.created_at.desc(), WorkflowRunModel.id.desc()
+                )
+                .limit(limit)
+                .offset(offset)
+            )
+
+            items = []
+            for run, workflow_name in result.all():
+                initial_context = run.initial_context or {}
+                gathered_context = run.gathered_context or {}
+                usage_info = run.usage_info or {}
+                is_inbound = getattr(run.call_type, "value", run.call_type) == "inbound"
+                phone_number = (
+                    initial_context.get("caller_number")
+                    if is_inbound
+                    else initial_context.get("phone_number")
+                ) or initial_context.get("called_number")
+                call_type = getattr(run.call_type, "value", run.call_type)
+
+                items.append(
+                    {
+                        "id": run.id,
+                        "workflow_id": run.workflow_id,
+                        "workflow_name": workflow_name,
+                        "created_at": run.created_at,
+                        "call_type": call_type,
+                        "duration_seconds": int(
+                            round(usage_info.get("call_duration_seconds") or 0)
+                        ),
+                        "disposition": gathered_context.get("mapped_call_disposition"),
+                        "phone_number": phone_number,
+                        "transcript_url": run.transcript_url,
+                        "recording_url": run.recording_url,
+                    }
+                )
+
+            return items, total_count
 
     async def get_workflow_runs_for_superadmin(
         self,

@@ -1,6 +1,7 @@
 "use client";
 
 import { Brain } from "lucide-react";
+import { useEffect } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useUnsavedChanges } from "@/context/UnsavedChangesContext";
@@ -10,12 +11,17 @@ import { useWorkflowModelOverride } from "./useWorkflowModelOverride";
 import { WorkflowModelPicker } from "./WorkflowModelPicker";
 
 /** The settings-page card: the full editor on the workflow's override. */
-export function WorkflowModelConfiguration({ workflowConfigurations, workflowName, onSave }: {
+export function WorkflowModelConfiguration({ workflowConfigurations, workflowName, onSave, onSavingChange }: {
     workflowConfigurations: WorkflowConfigurations;
     workflowName: string;
     onSave: (configurations: WorkflowConfigurations, workflowName: string) => Promise<void>;
+    onSavingChange?: (saving: boolean) => void;
 }) {
     const model = useWorkflowModelOverride({ workflowName, workflowConfigurations, onSave });
+    useEffect(() => {
+        onSavingChange?.(model.pendingSave);
+        return () => onSavingChange?.(false);
+    }, [model.pendingSave, onSavingChange]);
     // Edits the autosave cannot finish on its own would be lost on leaving.
     useUnsavedChanges("models", model.dirty);
     return <Card id="models">

@@ -29,7 +29,7 @@ NGINX_UPSTREAM_CONF="/etc/nginx/conf.d/dograh_upstream.conf"
 
 HEALTH_CHECK_ENDPOINT="/api/v1/health"
 ACTIVE_CALLS_ENDPOINT="/api/v1/health/active-calls"
-DOGRAH_DEVOPS_SECRET_HEADER="X-Dograh-Devops-Secret"
+DOGRAH_DEVOPS_SECRET_HEADER="X-Fcoused-Devops-Secret"
 
 # Load environment
 if [[ -f "$ENV_FILE" ]]; then

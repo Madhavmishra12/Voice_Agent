@@ -180,6 +180,9 @@ class OrganizationConfigurationKey(Enum):
     ORGANIZATION_BOOTSTRAP = (
         "ORGANIZATION_BOOTSTRAP"  # Single-winner lease for post-signup provisioning
     )
+    PRODUCT_SETUP_ONBOARDING = (
+        "PRODUCT_SETUP_ONBOARDING"  # Resumable organization setup wizard
+    )
 
 
 class UserConfigurationKey(Enum):
@@ -229,7 +232,7 @@ class ToolCategory(Enum):
     HTTP_API = "http_api"  # Custom HTTP API calls (implemented)
     END_CALL = "end_call"  # End call tool
     TRANSFER_CALL = "transfer_call"  # Transfer call to phone number (Twilio only)
-    TRANSFER_AGENT = "transfer_agent"  # Hand the live call to another Dograh agent
+    TRANSFER_AGENT = "transfer_agent"  # Hand the live call to another Fcoused agent
     CALCULATOR = "calculator"  # Built-in calculator tool
     NATIVE = "native"  # Built-in integrations (future: dtmf_input)
     INTEGRATION = "integration"  # Third-party integrations (future: Google Calendar, Salesforce, etc.)

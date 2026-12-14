@@ -1,7 +1,9 @@
 import csv
 import hashlib
+from datetime import UTC, datetime, time, timedelta
 from io import StringIO
 from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 import httpx
 from loguru import logger
@@ -21,6 +23,63 @@ class CSVSyncService(CampaignSourceSyncService):
     GREETING_OVERRIDE_TYPE_COLUMN = "greeting_override_type"
     GREETING_OVERRIDE_TEXT_COLUMN = "greeting_override_text"
     GREETING_OVERRIDE_RECORDING_ID_COLUMN = "greeting_override_recording_id"
+
+    @staticmethod
+    def _next_allowed_call_time(
+        candidate: datetime, schedule_config: dict | None
+    ) -> datetime:
+        """Move a contact's due time into the next configured calling window."""
+        if not schedule_config or not schedule_config.get("enabled"):
+            return candidate
+
+        slots = schedule_config.get("slots") or []
+        if not slots:
+            return candidate
+        try:
+            timezone = ZoneInfo(schedule_config.get("timezone", "UTC"))
+        except Exception:
+            return candidate
+
+        local_candidate = candidate.astimezone(timezone)
+        for offset in range(3700):
+            day = local_candidate.date() + timedelta(days=offset)
+            for slot in sorted(
+                (s for s in slots if s.get("day_of_week") in (-1, day.weekday())),
+                key=lambda s: s.get("start_time", ""),
+            ):
+                try:
+                    start_time = time.fromisoformat(slot["start_time"])
+                    end_time = time.fromisoformat(slot["end_time"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+
+                window_start = datetime.combine(day, start_time, tzinfo=timezone)
+                window_end = datetime.combine(day, end_time, tzinfo=timezone)
+                due_time = max(local_candidate, window_start)
+                if due_time < window_end:
+                    return due_time.astimezone(UTC)
+
+        raise ValueError("Campaign schedule has no valid calling window")
+
+    @classmethod
+    def _get_contact_schedule(
+        cls, campaign, contact_count: int
+    ) -> list[datetime] | None:
+        metadata = campaign.orchestrator_metadata or {}
+        interval_minutes = metadata.get("call_interval_minutes")
+        if not isinstance(interval_minutes, int) or interval_minutes < 1:
+            return None
+
+        cursor = campaign.started_at or datetime.now(UTC)
+        if cursor.tzinfo is None:
+            cursor = cursor.replace(tzinfo=UTC)
+        schedule_config = metadata.get("schedule_config")
+        scheduled_times: list[datetime] = []
+        for _ in range(contact_count):
+            cursor = cls._next_allowed_call_time(cursor, schedule_config)
+            scheduled_times.append(cursor)
+            cursor += timedelta(minutes=interval_minutes)
+        return scheduled_times
 
     @classmethod
     def _build_context_variables(
@@ -143,6 +202,11 @@ class CSVSyncService(CampaignSourceSyncService):
                     "state": "queued",
                 }
             )
+
+        scheduled_times = self._get_contact_schedule(campaign, len(queued_runs))
+        if scheduled_times is not None:
+            for queued_run, scheduled_for in zip(queued_runs, scheduled_times):
+                queued_run["scheduled_for"] = scheduled_for
 
         # Bulk insert
         if queued_runs:

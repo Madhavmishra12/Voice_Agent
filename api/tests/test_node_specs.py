@@ -474,16 +474,10 @@ def test_tuner_cost_rate_fields_use_typed_renderer_options():
     )
 
 
-@pytest.mark.parametrize(
-    ("spec_name", "expected_docs_url"),
-    [
-        ("paygent", "https://docs.dograh.com/integrations/paygent"),
-        ("tuner", "https://docs.dograh.com/integrations/tuner"),
-    ],
-)
-def test_integration_node_docs_url(spec_name: str, expected_docs_url: str):
+@pytest.mark.parametrize("spec_name", ["paygent", "tuner"])
+def test_integration_node_docs_url_has_no_upstream_link(spec_name: str):
     spec = next(spec for spec in all_specs() if spec.name == spec_name)
-    assert spec.docs_url == expected_docs_url
+    assert spec.docs_url is None
 
 
 def test_property_renderer_options_reject_unknown_hints():

@@ -204,7 +204,7 @@ def test_active_calls_route_requires_configured_secret(monkeypatch):
 
     response = client.get(
         "/api/v1/health/active-calls",
-        headers={"X-Dograh-Devops-Secret": "test-dograh-devops-secret"},
+        headers={"X-Fcoused-Devops-Secret": "test-dograh-devops-secret"},
     )
 
     assert response.status_code == 503
@@ -223,7 +223,7 @@ def test_active_calls_route_rejects_wrong_secret(monkeypatch):
 
     response = client.get(
         "/api/v1/health/active-calls",
-        headers={"X-Dograh-Devops-Secret": "wrong"},
+        headers={"X-Fcoused-Devops-Secret": "wrong"},
     )
 
     assert response.status_code == 403
@@ -235,7 +235,7 @@ def test_active_calls_route_returns_count_with_secret(monkeypatch):
 
     response = client.get(
         "/api/v1/health/active-calls",
-        headers={"X-Dograh-Devops-Secret": "test-dograh-devops-secret"},
+        headers={"X-Fcoused-Devops-Secret": "test-dograh-devops-secret"},
     )
 
     assert response.status_code == 200

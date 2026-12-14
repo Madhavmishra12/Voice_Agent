@@ -54,7 +54,6 @@ from api.services.configuration.options import (
     SARVAM_LANGUAGES,
     SARVAM_LLM_MODELS,
     SARVAM_STT_LANGUAGES_V3,
-    SARVAM_STT_LANGUAGES_V25,
     SARVAM_STT_MODELS,
     SARVAM_TTS_MODELS,
     SARVAM_V3_VOICES,
@@ -423,7 +422,7 @@ GOOGLE_PROVIDER = Provider("google", "Google")
 GROQ_PROVIDER = Provider("groq", "Groq")
 OPENROUTER_PROVIDER = Provider("openrouter", "Open Router")
 AZURE_OPENAI_PROVIDER = Provider("azure", "Azure OpenAI")
-DOGRAH_PROVIDER = Provider("dograh", "Dograh")
+DOGRAH_PROVIDER = Provider("dograh", "Fcoused")
 AWS_BEDROCK_PROVIDER = Provider("aws_bedrock", "AWS Bedrock")
 GOOGLE_VERTEX_PROVIDER = Provider("google_vertex", "Google Vertex")
 GROK_REALTIME_PROVIDER = Provider("grok_realtime", "Grok")
@@ -700,7 +699,7 @@ class DograhLLMService(BaseChatLLMConfiguration):
     model: str = Field(
         default="default",
         title="LLM model",
-        description="Dograh-hosted model tier.",
+        description="Fcoused-hosted model tier.",
         json_schema_extra={
             "examples": DOGRAH_LLM_MODELS,
             "option_labels": {"default": "default (recommended)"},
@@ -1443,7 +1442,7 @@ class GoogleTTSConfiguration(BaseTTSConfiguration):
     model: str = Field(
         default="chirp_3_hd",
         description=(
-            "Google Cloud low-latency TTS engine. Dograh maps this to Pipecat's "
+            "Google Cloud low-latency TTS engine. Fcoused maps this to Pipecat's "
             "streaming Google TTS service for Chirp 3 HD and Journey voices."
         ),
         json_schema_extra={
@@ -1523,7 +1522,7 @@ class DograhTTSService(BaseTTSConfiguration):
     provider: Literal[ServiceProviders.DOGRAH] = ServiceProviders.DOGRAH
     model: str = Field(
         default="default",
-        description="Dograh TTS tier.",
+        description="Fcoused TTS tier.",
         json_schema_extra={"examples": DOGRAH_TTS_MODELS},
     )
     voice: str = Field(
@@ -2174,10 +2173,10 @@ class GoogleSTTConfiguration(BaseSTTConfiguration):
     )
 
 
-# Dograh STT Service
+# Fcoused STT Service
 DOGRAH_STT_MODELS = ["default"]
 DOGRAH_STT_LANGUAGES = DEEPGRAM_LANGUAGES
-# Languages auto-detected when the Dograh STT language is "multi". Dograh STT runs
+# Languages auto-detected when the Fcoused STT language is "multi". Fcoused STT runs
 # Deepgram Flux multilingual under the hood, which only auto-detects this subset —
 # not the full DOGRAH_STT_LANGUAGES list offered for explicit single-language selection.
 DOGRAH_MULTILINGUAL_AUTODETECT_LANGUAGES = DEEPGRAM_FLUX_MULTILINGUAL_LANGUAGES
@@ -2188,7 +2187,7 @@ class DograhSTTService(BaseSTTConfiguration):
     provider: Literal[ServiceProviders.DOGRAH] = ServiceProviders.DOGRAH
     model: str = Field(
         default="default",
-        description="Dograh STT tier.",
+        description="Fcoused STT tier.",
         json_schema_extra={"examples": DOGRAH_STT_MODELS},
     )
     language: str = Field(
@@ -2220,10 +2219,10 @@ class DograhSTTService(BaseSTTConfiguration):
 class SarvamSTTConfiguration(BaseSTTConfiguration):
     provider: Literal[ServiceProviders.SARVAM] = ServiceProviders.SARVAM
     model: str = Field(
-        default="saarika:v2.5",
+        default="saaras:v3",
         description=(
-            "Sarvam STT model. saarika:v2.5 transcribes in the spoken language; "
-            "saaras:v3 is the recommended model with flexible output modes."
+            "Sarvam streaming STT model. saaras:v3 and saaras:v4 support "
+            "flexible output modes."
         ),
         json_schema_extra={"examples": SARVAM_STT_MODELS},
     )
@@ -2233,10 +2232,10 @@ class SarvamSTTConfiguration(BaseSTTConfiguration):
             "BCP-47 language code. Use unknown for automatic language detection."
         ),
         json_schema_extra={
-            "examples": SARVAM_STT_LANGUAGES_V25,
+            "examples": SARVAM_STT_LANGUAGES_V3,
             "model_options": {
-                "saarika:v2.5": SARVAM_STT_LANGUAGES_V25,
                 "saaras:v3": SARVAM_STT_LANGUAGES_V3,
+                "saaras:v4": SARVAM_STT_LANGUAGES_V3,
             },
         },
     )
@@ -2576,7 +2575,7 @@ class DograhEmbeddingsConfiguration(BaseEmbeddingsConfiguration):
     provider: Literal[ServiceProviders.DOGRAH] = ServiceProviders.DOGRAH
     model: str = Field(
         default="dograh_embedding_v1",
-        description="Dograh-managed embedding model.",
+        description="Fcoused-managed embedding model.",
         json_schema_extra={"examples": DOGRAH_EMBEDDING_MODELS},
     )
 

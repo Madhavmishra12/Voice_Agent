@@ -46,6 +46,13 @@ RULES:
 - Use ▸ when you need to generate a dynamic, contextual response.
 - *NEVER* mix modes in a single response, since we rely on the markers to decide whether to play using TTS or Pre-recorded audio."""
 
+CALLBACK_CONFIRMATION_INSTRUCTIONS = """\
+CALLBACK TIME CONFIRMATION - MANDATORY:
+For a callback requested while this call is in progress, treat the requested delay as starting after this call ends. The callback is scheduled for that many minutes/hours after the current call completes.
+Confirm once, in one short sentence and in the caller's language, by repeating only the requested delay. For example, if the caller says "call me in 5 minutes," say: "ठीक है, इस कॉल के खत्म होने के 5 मिनट बाद मैं आपको कॉल करूँगी।" or "Okay, I'll call you 5 minutes after we end this call."
+Do not mention or repeat today's date, a clock time, timezone, or AM/PM. Do not ask the caller to choose or confirm them. Do not repeat the full request or ask extra questions when the delay is clear.
+Only ask one short clarification if the requested delay itself is unclear. This callback-specific instruction overrides any workflow instruction to say or repeat the current date or time."""
+
 
 @dataclass(frozen=True)
 class ComposedNodePrompt:
@@ -82,6 +89,14 @@ def compose_system_prompt_for_node(
     formatted_node_prompt = format_prompt(node.prompt)
 
     parts = [p for p in (global_prompt, formatted_node_prompt) if p]
+
+    callback_enabled = any(
+        integration.node_type == "google_calendar_callback"
+        and getattr(integration.data, "callback_enabled", False)
+        for integration in workflow.nodes.values()
+    )
+    if callback_enabled:
+        parts.append(CALLBACK_CONFIRMATION_INSTRUCTIONS)
 
     recording_enabled = has_recordings and "RECORDING_ID:" in formatted_node_prompt
     if recording_enabled:

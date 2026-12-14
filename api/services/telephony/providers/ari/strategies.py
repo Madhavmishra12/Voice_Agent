@@ -103,7 +103,7 @@ class ARIBridgeSwapStrategy(TransferStrategy):
             destination_channel_id = transfer_context.call_sid
             if not destination_channel_id:
                 logger.error(
-                    f"[ARI Transfer] No destination channel in transfer context"
+                    "[ARI Transfer] No destination channel in transfer context"
                 )
                 return False
 
@@ -229,7 +229,7 @@ class ARIHangupStrategy(HangupStrategy):
             # The external PBX owns the real customer leg, so it should be the
             # one that ends the call: ask it to hang up, then wait for its BYE.
             # Deleting the channel here instead makes Asterisk originate the
-            # BYE, and the PBX records that as Dograh dropping a call it was
+            # BYE, and the PBX records that as Fcoused dropping a call it was
             # still running.
             bye_wait_seconds = await self._terminate_external_pbx_if_any(channel_id)
 
@@ -330,7 +330,7 @@ class ARIHangupStrategy(HangupStrategy):
         (Redis ``ari:channel:{id}`` -> run_id -> ``initial_context``).
 
         Returns how long the caller should wait for the PBX to send its own BYE
-        before deleting the channel. Zero whenever Dograh has to end the call
+        before deleting the channel. Zero whenever Fcoused has to end the call
         itself: no external PBX, a call already transferred away, a rejected
         hangup, or a lookup that failed -- none of those leave a BYE coming.
         """
@@ -361,7 +361,7 @@ class ARIHangupStrategy(HangupStrategy):
             )
             if identity and not transferred and self._external_pbx_adapter:
                 # The lead write-back deliberately does not happen here. This
-                # strategy only runs when Dograh ends the call; when the
+                # strategy only runs when Fcoused ends the call; when the
                 # customer hangs up first Asterisk tears the channel down
                 # through StasisEnd and nothing below executes. Disposition and
                 # lead fields are written from the workflow completion job

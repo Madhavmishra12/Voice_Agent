@@ -104,7 +104,7 @@ export function ToolMessagesEditor({ value, onChange, recordings, timeoutMs }: P
                                 </Button>
                             </div>
                             {timeoutMs != null && message.after_ms >= timeoutMs && (
-                                <p className="text-sm text-amber-700">This update is at or beyond the tool timeout and will not play.</p>
+                                <p className="text-sm text-warning">This update is at or beyond the tool timeout and will not play.</p>
                             )}
                             <Variants value={message.variants} recordings={recordings} label={`delayed ${index + 1}`}
                                 onChange={(variants) => onChange({ ...value, delayed: delayed.map((item, i) => i === index ? { ...item, variants } : item) })} />

@@ -120,7 +120,7 @@ class ARIConnection:
         self.app_name = app_name
         self.app_password = app_password
         # The ARI username and the Stasis application are separate namespaces in
-        # Asterisk; Dograh generates the latter so no two configurations can
+        # Asterisk; Fcoused generates the latter so no two configurations can
         # claim the same application. Rows written before the split carry only
         # app_name and legitimately use it for both.
         self.stasis_app_name = stasis_app_name or app_name
@@ -823,7 +823,7 @@ class ARIConnection:
         the POST and avoid racing against the StasisStart event.
         """
         # v() appends URI query params to the websocket_client.conf URL
-        # e.g. wss://api.dograh.com/ws/ari?workflow_id=1&organization_id=2&workflow_run_id=3
+        # e.g. wss://<your-api-host>/ws/ari?workflow_id=1&organization_id=2&workflow_run_id=3
         vparams = (
             f"workflow_id={workflow_id},"
             f"organization_id={self.organization_id},"

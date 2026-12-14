@@ -79,13 +79,13 @@ async def test_tts_greeting_waits_for_session_updated_before_sending_prompt():
     service._context = LLMContext([{"role": "user", "content": "Existing context"}])
 
     await service.process_frame(
-        TTSSpeakFrame("Hello from Dograh.", append_to_context=True),
+        TTSSpeakFrame("Hello from Fcoused.", append_to_context=True),
         FrameDirection.DOWNSTREAM,
     )
 
     assert service._handled_initial_context is True
     assert service._run_llm_when_api_session_ready is True
-    assert service._pending_initial_greeting_text == "Hello from Dograh."
+    assert service._pending_initial_greeting_text == "Hello from Fcoused."
 
     service.send_client_event = AsyncMock()
     service.push_frame = AsyncMock()
@@ -103,7 +103,7 @@ async def test_tts_greeting_waits_for_session_updated_before_sending_prompt():
     greeting_event = sent_events[2]
     assert isinstance(greeting_event, events.ConversationItemCreateEvent)
     prompt = greeting_event.item.content[0].text
-    assert prompt.endswith('"Hello from Dograh."')
+    assert prompt.endswith('"Hello from Fcoused."')
     assert isinstance(sent_events[-1], events.ResponseCreateEvent)
     assert service._run_llm_when_api_session_ready is False
     assert service._pending_initial_greeting_text is None

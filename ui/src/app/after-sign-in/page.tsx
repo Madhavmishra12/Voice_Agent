@@ -1,7 +1,10 @@
 import { isNextRouterError } from "next/dist/client/components/is-next-router-error";
 import { redirect } from "next/navigation";
 
-import { getWorkflowCountApiV1WorkflowCountGet } from "@/client/sdk.gen";
+import {
+    getOrganizationSetupOnboardingApiV1OrganizationsSetupOnboardingGet,
+    getWorkflowCountApiV1WorkflowCountGet,
+} from "@/client/sdk.gen";
 import { getServerAccessToken,getServerAuthProvider, getServerUser } from "@/lib/auth/server";
 import logger from '@/lib/logger';
 import { getRedirectUrl } from "@/lib/utils";
@@ -45,6 +48,23 @@ export default async function AfterSignInPage() {
                 total: countResponse.data?.total,
                 active: countResponse.data?.active
             });
+
+            // New local accounts should complete the guided setup before they
+            // land in the dashboard. Existing workspaces with workflows keep
+            // their normal destination; partially completed setup resumes at
+            // its last saved step.
+            if (countResponse.data?.total === 0) {
+                const setupResponse = await getOrganizationSetupOnboardingApiV1OrganizationsSetupOnboardingGet({
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                });
+
+                if (!setupResponse.data?.completed_at) {
+                    logger.debug('[AfterSignInPage] Redirecting to first-run setup');
+                    redirect('/onboarding/setup');
+                }
+            }
 
             if (countResponse.data && countResponse.data.active > 0) {
                 logger.debug('[AfterSignInPage] Redirecting to /workflow - user has workflows');

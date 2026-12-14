@@ -445,7 +445,7 @@ async def test_create_and_edit_api_return_split_and_validate_csv(data):
             CreateCampaignRequest(
                 name="API split",
                 source_type="csv",
-                source_id="test.csv",
+                source_id=f"campaigns/{data.org.id}/test.csv",
                 traffic_split=split_request(data),
             ),
             data.user,

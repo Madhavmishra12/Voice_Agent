@@ -31,7 +31,7 @@ const catalog: ModelConnectionCatalog = { services: {
     realtime: { openai: provider },
 } };
 const connection = (uuid: string, provider: string): ProviderConnection => ({ uuid, provider, name: uuid, configured_credentials: ["api_key"], connection_settings: {}, is_active: true, revision: 1 });
-const connections = [connection("Dograh primary", "dograh"), connection("Dograh secondary", "dograh"), connection("OpenAI", "openai"), connection("Google", "google"), { ...connection("Archived Dograh", "dograh"), is_active: false }];
+const connections = [connection("Fcoused primary", "dograh"), connection("Fcoused secondary", "dograh"), connection("OpenAI", "openai"), connection("Google", "google"), { ...connection("Archived Fcoused", "dograh"), is_active: false }];
 
 function Editor({ available = connections }: { available?: ProviderConnection[] }) {
     const [current, setCurrent] = useState(available);
@@ -48,12 +48,11 @@ const created = { ...connection("Studio voice", "elevenlabs"), configured_creden
 beforeEach(() => vi.clearAllMocks());
 
 describe("configuration modes", () => {
-    it("offers the three modes as one choice, Dograh selected when an account exists", () => {
-        render(<Editor />);
+    it("offers only the bring-your-own-key modes", () => {
+        render(<Editor available={connections.filter(item => item.provider !== "dograh")} />);
         expect(screen.getAllByRole("radio").map(item => item.getAttribute("aria-labelledby") && document.getElementById(item.getAttribute("aria-labelledby")!)?.textContent))
-            .toEqual(["Realtime", "Dograh", "BYOK"]);
-        expect(selectedMode()).toBe("Dograh");
-        expect(screen.queryByRole("tab")).toBeNull();
+            .toEqual(["Realtime", "BYOK"]);
+        expect(selectedMode()).toBe("BYOK");
     });
 
     it("fills required BYOK roles when a saved realtime setup has explicit nulls", () => {
@@ -66,20 +65,19 @@ describe("configuration modes", () => {
         expect(onChange.mock.calls[0][0]).not.toHaveProperty("realtime");
     });
 
-    it("uses one Dograh account for all services and preserves settings when changing accounts", () => {
+    it("uses one Fcoused account for all services and preserves settings when changing accounts", () => {
         const onChange = vi.fn();
-        const configuration: ConfigurationSpec = { ...emptyConfiguration(catalog, connections), llm: { provider_connection_uuid: "Dograh primary", settings: { model: "zen", temperature: 0.8 } }, stt: { provider_connection_uuid: "Dograh primary", settings: { language: "multi", language_hints: ["en", "es"] } } };
+        const configuration: ConfigurationSpec = { ...emptyConfiguration(catalog, connections), llm: { provider_connection_uuid: "Fcoused primary", settings: { model: "zen", temperature: 0.8 } }, stt: { provider_connection_uuid: "Fcoused primary", settings: { language: "multi", language_hints: ["en", "es"] } } };
         render(<ConfigurationFields catalog={catalog} connections={connections} configuration={configuration} onChange={onChange} />);
-        expect(selectedMode()).toBe("Dograh");
         expect(screen.getAllByRole("combobox")).toHaveLength(3);
         expect(screen.queryByLabelText("Enable embeddings")).toBeNull();
         for (const label of ["LLM model", "Temperature", "Voice", "Speed", "Language"]) expect(screen.getByLabelText(label)).toBeDefined();
         expect(screen.getByRole("checkbox", { name: "English" }).getAttribute("aria-checked")).toBe("true");
         expect(screen.getByRole("checkbox", { name: "Spanish" }).getAttribute("aria-checked")).toBe("true");
-        expect(selectOptions("Dograh account")).toEqual(["Dograh primary", "Dograh secondary", "Add a Dograh account"]);
-        selectOption("Dograh account", "Dograh secondary");
+        expect(selectOptions("Fcoused account")).toEqual(["Fcoused primary", "Fcoused secondary", "Add a Fcoused account"]);
+        selectOption("Fcoused account", "Fcoused secondary");
         const saved = cleanConfiguration(onChange.mock.calls[0][0], catalog, connections);
-        for (const role of ["llm", "stt", "tts", "embeddings"] as const) expect(saved[role]?.provider_connection_uuid).toBe("Dograh secondary");
+        for (const role of ["llm", "stt", "tts", "embeddings"] as const) expect(saved[role]?.provider_connection_uuid).toBe("Fcoused secondary");
         expect(saved.llm.settings.temperature).toBe(0.8);
         expect(saved.llm.settings.model).toBe("zen");
         expect(saved.stt?.settings.language_hints).toEqual(["en", "es"]);
@@ -133,10 +131,6 @@ describe("configuration modes", () => {
         expect(screen.getAllByRole("tab").map(item => item.textContent)).toEqual(["Realtime openai", "LLM openai", "Embedding openai"]);
         expect(selectOptions(providerSelect("Realtime"))).toEqual(["openai", "Add a provider"]);
         expect(within(servicePanel("LLM")).getByText(/This text LLM handles variable extraction/)).toBeDefined();
-        chooseMode("Dograh");
-        expect(screen.queryByRole("button", { name: "Configure fallbacks" })).toBeNull();
-        expect(screen.queryByLabelText("Enable embeddings")).toBeNull();
-        expect(screen.getByLabelText("Dograh account")).toBeDefined();
     });
 
     it("opens a saved Realtime configuration on its realtime model", () => {
@@ -154,7 +148,7 @@ describe("configuration modes", () => {
         expect(screen.getByRole("tab", { name: "STT" }).textContent).toBe("STT openai");
     });
 
-    it("marks services without a provider when switching a Dograh configuration to BYOK", () => {
+    it("marks services without a provider when switching a Fcoused configuration to BYOK", () => {
         render(<Editor available={connections.filter(item => item.provider === "dograh")} />);
         chooseMode("BYOK");
         expect(selectedMode()).toBe("BYOK");
@@ -167,18 +161,6 @@ describe("configuration modes", () => {
             expect(options).toHaveLength(1);
             expect(options[0]).toMatch(/^Add a provider/);
         }
-        chooseMode("Dograh");
-        expect(selectedMode()).toBe("Dograh");
-    });
-
-    it("requires a Dograh account before saving Dograh mode when none exists", () => {
-        render(<Editor available={connections.filter(item => item.provider !== "dograh")} />);
-        chooseMode("Dograh");
-        expect(selectedMode()).toBe("Dograh");
-        expect(screen.getByLabelText("Dograh account").getAttribute("aria-required")).toBe("true");
-        expect(screen.getByLabelText("Dograh account").textContent).toBe("Choose an account");
-        fireEvent.click(screen.getByRole("button", { name: "Save" }));
-        expect(onSubmit).not.toHaveBeenCalled();
     });
 
     it("opens the tab of a service that still needs a provider when the form is submitted", async () => {
@@ -239,7 +221,6 @@ describe("compact density", () => {
     });
     it("shows only the quick fields and leaves out embeddings", () => {
         render(<CompactEditor />);
-        expect(selectedMode()).toBe("Dograh");
         expect(screen.getByLabelText("Voice")).toBeDefined();
         expect(screen.getByLabelText("LLM model")).toBeDefined();
         expect(screen.queryByLabelText("Speed")).toBeNull();

@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 
-import { GitHubStarBadge } from '@/components/layout/GitHubStarBadge';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,9 +13,8 @@ export default function OverviewPage() {
 
     return (
         <PageLayout
-            title={isOSSMode ? "Welcome to GrowQR" : `Welcome${user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}!`}
-            description={isOSSMode ? "Open source alternative to Vapi. Help us support the project by giving us a star on GitHub." : "Get started with building voice AI workflows"}
-            actions={isOSSMode && <GitHubStarBadge label="Star us on GitHub" showCount source="overview_page" />}>
+            title={isOSSMode ? "Welcome to Fcoused" : `Welcome${user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}!`}
+            description={isOSSMode ? "Build and manage Fcoused voice AI workflows." : "Get started with building voice AI workflows"}>
             {/* Quick Actions */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
@@ -37,52 +35,21 @@ export default function OverviewPage() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Configure Services</CardTitle>
+                        <CardTitle>Run a Call Campaign</CardTitle>
                         <CardDescription>
-                            Set up your AI services like LLM, TTS, and STT providers
+                            Upload a contact sheet and schedule outbound calls for your voice agents
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Button asChild variant="outline">
-                            <Link href="/model-configurations">
-                                Configure Models
+                            <Link href="/campaigns">
+                                Go to Campaigns
                             </Link>
                         </Button>
                     </CardContent>
                 </Card>
             </div>
 
-            {/* Resources Section */}
-            <Card>
-                <CardHeader>
-                    <CardTitle>Resources</CardTitle>
-                    <CardDescription>
-                        Get help and learn more about GrowQR
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex flex-wrap gap-4">
-                        <Button asChild variant="outline">
-                            <a
-                                href="https://docs.dograh.com"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                Documentation
-                            </a>
-                        </Button>
-                        <Button asChild variant="outline">
-                            <a
-                                href="https://github.com/dograh-hq/dograh/issues"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                Report an Issue
-                            </a>
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
         </PageLayout>
     );
 }

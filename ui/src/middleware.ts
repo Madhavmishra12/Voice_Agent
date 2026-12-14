@@ -3,13 +3,12 @@ import { NextResponse } from 'next/server';
 
 import { getServerBackendUrl } from '@/lib/apiClient';
 import { OSS_TOKEN_COOKIE } from '@/lib/auth/cookies';
+import { isPublicAuthPath } from '@/lib/auth/publicRoutes';
 
 // Paths that don't require authentication in OSS mode.
-// `/embed` serves the public website widget (e.g. /embed/dograh-widget.js),
+// `/embed` serves the public website widget (e.g. /embed/fcoused-widget.js),
 // which must be fetchable without a session cookie so third-party sites can
 // embed it — otherwise the middleware 307-redirects the asset to /auth/login.
-const PUBLIC_PATHS = ['/auth/login', '/auth/signup', '/embed'];
-
 let cachedAuthProvider: string | null = null;
 
 async function fetchAuthProvider(): Promise<string> {
@@ -42,6 +41,22 @@ async function fetchAuthProvider(): Promise<string> {
 }
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // The demo page is intentionally public and embeddable by one first-party
+  // website. Apply route-scoped headers here so the rest of the dashboard
+  // keeps its normal frame protections.
+  if (pathname === '/demo') {
+    const response = NextResponse.next();
+    response.headers.set(
+      'Content-Security-Policy',
+      'frame-ancestors https://fcousedai.mathstudy.in',
+    );
+    response.headers.set('Permissions-Policy', 'microphone=(self)');
+    response.headers.delete('X-Frame-Options');
+    return response;
+  }
+
   const authProvider = await fetchAuthProvider();
 
   // Only handle OSS mode
@@ -50,20 +65,19 @@ export async function middleware(request: NextRequest) {
   }
 
   const token = request.cookies.get(OSS_TOKEN_COOKIE)?.value;
-  const { pathname } = request.nextUrl;
-
   // Allow public paths without auth. Match on a path-segment boundary (exact
   // match or a `/`-delimited subpath) rather than a bare prefix, so a public
   // entry like `/embed` exempts `/embed` and `/embed/...` but NOT sibling
   // routes such as `/embed-admin` — a bare startsWith would let those bypass
   // authentication.
-  if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+  if (isPublicAuthPath(pathname)) {
     return NextResponse.next();
   }
 
   // If no token, redirect to login
   if (!token) {
     const loginUrl = new URL('/auth/login', request.url);
+    loginUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -79,7 +93,7 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
-     * - public static assets (anything with a file extension, e.g. /dograh-logo.png)
+     * - public static assets (anything with a file extension, e.g. /fcoused-logo.png)
      */
     '/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf)).*)',
   ],

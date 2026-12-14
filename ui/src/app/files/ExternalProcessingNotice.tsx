@@ -9,13 +9,13 @@ export default function ExternalProcessingNotice() {
   if (config?.deploymentMode !== 'oss') return null;
 
   return (
-    <div className="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/50 dark:bg-amber-950/30">
-      <Info className="h-4 w-4 flex-shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
-      <div className="text-xs text-amber-900 dark:text-amber-200">
+    <div className="flex gap-3 rounded-lg border border-warning/30 bg-accent p-3">
+      <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning" />
+      <div className="text-xs text-gq-secondary-text">
         <p className="font-medium">Processed by an external service</p>
         <p className="mt-1">
-          Documents are sent to GrowQR&apos;s managed Model Proxy Service for parsing and
-          chunking when they are uploaded or edited. GrowQR Model Proxy Service does not
+          Documents are sent to Fcoused&apos;s managed Model Proxy Service for parsing and
+          chunking when they are uploaded or edited. Fcoused Model Proxy Service does not
           store or read your documents - the extracted text and embeddings are returned
           and stored locally in your self-hosted database.
         </p>

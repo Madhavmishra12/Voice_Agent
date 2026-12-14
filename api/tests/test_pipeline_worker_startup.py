@@ -1,4 +1,4 @@
-"""Dograh worker setup cancellation stays compatible with unmodified Pipecat."""
+"""Fcoused worker setup cancellation stays compatible with unmodified Pipecat."""
 
 import asyncio
 from unittest.mock import AsyncMock

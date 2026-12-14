@@ -1,3 +1,4 @@
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set
@@ -30,8 +31,22 @@ class CampaignSourceSyncService(ABC):
 
     @staticmethod
     def normalize_headers(headers: List[str]) -> List[str]:
-        """Normalize headers by stripping whitespace and lowercasing."""
-        return [h.strip().lower() for h in headers]
+        """Normalize sheet labels to template-friendly snake_case keys."""
+        normalized = [
+            re.sub(r"_+", "_", re.sub(r"[^a-z0-9]+", "_", h.strip().lower())).strip("_")
+            for h in headers
+        ]
+        aliases = {
+            "phone": "phone_number",
+            "phone_no": "phone_number",
+            "mobile": "phone_number",
+            "mobile_no": "phone_number",
+            "mobile_number": "phone_number",
+            "contact_number": "phone_number",
+            "parents_name": "parent_name",
+            "guardian_name": "parent_name",
+        }
+        return [aliases.get(header, header) for header in normalized]
 
     @staticmethod
     def _format_rows(row_indexes: List[int]) -> str:

@@ -4,11 +4,18 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   output: 'standalone',
+  outputFileTracingRoot: process.cwd(),
   experimental: {
     serverSourceMaps: true,
   },
   async rewrites() {
     return [
+      {
+        // Keep browser API and WebSocket traffic same-origin with the UI.
+        // BACKEND_URL is internal to the Next server and points at the local API.
+        source: "/api/:path*",
+        destination: `${(process.env.BACKEND_URL || "http://api:8000").replace(/\/+$/, "")}/api/:path*`,
+      },
       {
         source: "/ingest/static/:path*",
         destination: "https://us-assets.i.posthog.com/static/:path*",
@@ -31,8 +38,9 @@ export default withSentryConfig(nextConfig, {
   // For all available options, see:
   // https://www.npmjs.com/package/@sentry/webpack-plugin#options
 
-  org: "dograh",
-  project: "javascript-nextjs",
+  // Source maps upload only when SENTRY_AUTH_TOKEN is set for your own Sentry org.
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
 
   // Only print logs for uploading source maps in CI
   silent: !process.env.CI,

@@ -111,7 +111,7 @@ export const OnboardingTooltip = ({
                 when the tooltip body is shifted to stay on-screen. */}
             <div
                 ref={arrowRef}
-                className="absolute h-4 w-4 rotate-45 bg-blue-500"
+                className="absolute h-4 w-4 rotate-45 border-l border-t border-cta/40 bg-card"
                 style={{
                     left: middlewareData.arrow?.x != null ? `${middlewareData.arrow.x}px` : undefined,
                     ...(side === 'bottom' ? { top: '-8px' } : { bottom: '-8px' }),
@@ -120,11 +120,11 @@ export const OnboardingTooltip = ({
             />
 
             {/* Tooltip content */}
-            <div className="relative bg-blue-500 text-white rounded-lg shadow-2xl p-6 max-w-sm">
+            <div className="relative max-w-sm rounded-2xl border border-cta/40 bg-card p-6 text-foreground shadow-2xl shadow-black/40">
                 {/* Close button */}
                 <button
                     onClick={dismiss}
-                    className="absolute top-2 right-2 p-1 hover:bg-blue-600 rounded-full transition-colors"
+                    className="absolute right-2 top-2 rounded-full p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                     aria-label="Close tooltip"
                 >
                     <X className="h-4 w-4" />
@@ -142,7 +142,7 @@ export const OnboardingTooltip = ({
                 <div className="flex items-center justify-end gap-3">
                     <button
                         onClick={dismiss}
-                        className="bg-white text-blue-500 px-4 py-1.5 rounded font-medium text-sm hover:bg-blue-50 transition-colors cursor-pointer"
+                        className="cursor-pointer rounded-md border border-border bg-raised px-4 py-1.5 text-sm font-medium text-gq-gold transition-colors hover:bg-accent"
                     >
                         Close
                     </button>
@@ -153,7 +153,7 @@ export const OnboardingTooltip = ({
                                 onNext?.();
                                 dismiss();
                             }}
-                            className="bg-white text-blue-500 px-4 py-1.5 rounded font-medium text-sm hover:bg-blue-50 transition-colors"
+                            className="rounded-md bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
                         >
                             Next
                         </button>

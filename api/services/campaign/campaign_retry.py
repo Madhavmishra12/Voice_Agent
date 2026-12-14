@@ -30,9 +30,13 @@ async def schedule_campaign_retry(
 
     scheduled_for = None
     if queued_run.retry_count < config.get("max_retries", 1):
-        scheduled_for = datetime.now(UTC) + timedelta(
-            seconds=config.get("retry_delay_seconds", 120)
+        retry_delay_seconds = config.get("retry_delay_seconds", 120)
+        interval_minutes = (campaign.orchestrator_metadata or {}).get(
+            "call_interval_minutes"
         )
+        if isinstance(interval_minutes, int) and interval_minutes > 0:
+            retry_delay_seconds = max(retry_delay_seconds, interval_minutes * 60)
+        scheduled_for = datetime.now(UTC) + timedelta(seconds=retry_delay_seconds)
     retry_id = await db_client.record_campaign_retry_decision(
         workflow_run_id=workflow_run.id,
         campaign_id=campaign.id,

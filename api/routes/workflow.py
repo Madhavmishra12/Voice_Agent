@@ -6,11 +6,9 @@ from typing import Annotated, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from httpx import HTTPStatusError, RequestError
 from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from api.constants import DEPLOYMENT_MODE
 from api.db import db_client
 from api.db.agent_trigger_client import TriggerPathConflictError
 from api.db.models import UserModel
@@ -34,7 +32,6 @@ from api.services.configuration.masking import (
     mask_workflow_definition,
     merge_workflow_api_keys,
 )
-from api.services.mps_service_key_client import mps_service_key_client
 from api.services.posthog_client import capture_event
 from api.services.reports import generate_workflow_report_csv
 from api.services.storage import storage_fs
@@ -47,6 +44,9 @@ from api.services.workflow.dto import ReactFlowDTO, sanitize_workflow_definition
 from api.services.workflow.duplicate import duplicate_workflow
 from api.services.workflow.errors import ItemKind, WorkflowError
 from api.services.workflow.greeting_validation import validate_greeting_recordings
+from api.services.workflow.local_workflow_generator import (
+    generate_workflow_from_description,
+)
 from api.services.workflow.run_creation import prepare_workflow_run_inputs
 from api.services.workflow.run_usage_response import (
     format_public_cost_info,
@@ -562,9 +562,8 @@ async def create_workflow_from_template(
     Create a new workflow from a natural language template request.
 
     This endpoint:
-    1. Uses mps_service_key_client to call MPS workflow API
-    2. Passes organization ID (authenticated mode) or created_by (OSS mode)
-    3. Creates the workflow in the database
+    1. Asks the organization's own LLM to write the workflow prompts
+    2. Creates the workflow in the database
 
     Args:
         request: The template creation request with call_type, use_case, and activity_description
@@ -574,27 +573,16 @@ async def create_workflow_from_template(
         The created workflow
 
     Raises:
-        HTTPException: If MPS API call fails
+        HTTPException: If the LLM is not configured or generation fails
     """
     try:
-        # Call MPS API to generate workflow using the client
-        if DEPLOYMENT_MODE == "oss":
-            workflow_data = await mps_service_key_client.call_workflow_api(
-                call_type=request.call_type.upper(),
-                use_case=request.use_case,
-                activity_description=request.activity_description,
-                created_by=str(user.provider_id),
-            )
-        else:
-            if not user.selected_organization_id:
-                raise HTTPException(status_code=400, detail="No organization selected")
-
-            workflow_data = await mps_service_key_client.call_workflow_api(
-                call_type=request.call_type.upper(),
-                use_case=request.use_case,
-                activity_description=request.activity_description,
-                organization_id=user.selected_organization_id,
-            )
+        # Generate the workflow locally with the organization's own LLM.
+        workflow_data = await generate_workflow_from_description(
+            organization_id=user.selected_organization_id,
+            call_type=request.call_type.upper(),
+            use_case=request.use_case,
+            activity_description=request.activity_description,
+        )
 
         # Create the workflow in our database
         # Regenerate trigger UUIDs to avoid conflicts with existing triggers
@@ -654,23 +642,6 @@ async def create_workflow_from_template(
 
     except HTTPException:
         raise
-    except RequestError as e:
-        logger.error(f"MPS API connection error: {e}")
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Building a workflow from a use-case description requires the Dograh "
-                "cloud service (Model Proxy Service), which could not be reached. "
-                "Please check your network connectivity and the MPS_API_URL "
-                "configuration, or build the workflow manually or with the Dograh SDK."
-            ),
-        )
-    except HTTPStatusError as e:
-        logger.error(f"MPS API error: {e}")
-        raise HTTPException(
-            status_code=e.response.status_code if hasattr(e, "response") else 500,
-            detail=str(e),
-        )
     except Exception as e:
         logger.error(f"Unexpected error creating workflow from template: {e}")
         raise HTTPException(

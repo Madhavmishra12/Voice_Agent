@@ -212,7 +212,7 @@ async def test_dograh_checks_keep_organization_context(api, monkeypatch):
     response = await api.client.post(
         "/model-connections/provider-connections",
         json={
-            "name": "Dograh",
+            "name": "Fcoused",
             "provider": "dograh",
             "credentials": {"api_key": "mps-valid"},
         },

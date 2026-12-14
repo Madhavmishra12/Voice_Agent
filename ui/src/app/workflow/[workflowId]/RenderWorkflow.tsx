@@ -27,7 +27,6 @@ import { WorkflowConfigurations } from '@/types/workflow-configurations';
 import AddNodePanel from "../../../components/flow/AddNodePanel";
 import CustomEdge from "../../../components/flow/edges/CustomEdge";
 import { GenericNode } from "../../../components/flow/nodes/GenericNode";
-import { EditorSetup, type EditorView, isEditorView } from './components/EditorSetup';
 import { PhoneCallDialog } from './components/PhoneCallDialog';
 import { VersionHistoryPanel } from './components/VersionHistoryPanel';
 import type { WorkflowRuntimeNodeTransition } from './components/workflow-tester/types';
@@ -116,17 +115,6 @@ function WorkflowEditor({
     // Version info that updates immediately from the GET/save/publish responses.
     const [currentVersionNumber, setCurrentVersionNumber] = useState<number | null>(initialVersionNumber ?? null);
     const [currentVersionStatus, setCurrentVersionStatus] = useState<string | null>(initialVersionStatus ?? null);
-    // What the editor body shows. It lives in the URL (`?view=`) so a refresh
-    // or a shared link lands on the same view; the canvas is the bare URL.
-    const viewParam = searchParams.get('view');
-    const editorView: EditorView = isEditorView(viewParam) ? viewParam : 'canvas';
-    const setEditorView = useCallback((view: EditorView) => {
-        const query = new URLSearchParams(searchParams.toString());
-        if (view === 'canvas') query.delete('view');
-        else query.set('view', view);
-        const suffix = query.toString();
-        router.replace(`/workflow/${workflowId}${suffix ? `?${suffix}` : ''}`, { scroll: false });
-    }, [router, searchParams, workflowId]);
     const versionsFetched = useRef(false);
     // The version bookkeeping for settings saves lives below, after the
     // version fetcher it needs; the state hook reaches it through this ref.
@@ -134,7 +122,6 @@ function WorkflowEditor({
     const onVersionSaved = useCallback((version: SavedVersion) => applySavedVersionRef.current(version), []);
     // A model edit waiting to save or still saving: publishing or testing now
     // would use the previous settings.
-    const [settingsSaving, setSettingsSaving] = useState(false);
     const [documents, setDocuments] = useState<DocumentResponseSchema[] | undefined>(undefined);
     const [tools, setTools] = useState<ToolResponse[] | undefined>(undefined);
     const [recordings, setRecordings] = useState<RecordingResponseSchema[]>([]);
@@ -157,13 +144,6 @@ function WorkflowEditor({
         saveWorkflow,
         workflowConfigurations,
         saveWorkflowConfigurations,
-        saveTemplateContextVariables,
-        defaultCallDispositions,
-        defaultAnswerClassifierPrompt,
-        textChatInactivityTimeoutConstraints,
-        widgetTextDefaults,
-        dictionary,
-        saveDictionary,
         onConnect,
         onEdgesChange,
         onNodesChange,
@@ -430,17 +410,15 @@ function WorkflowEditor({
             const v = versions.find((ver) => ver.id === activeVersionId)
                 ?? (initialSelectedVersion?.id === activeVersionId ? initialSelectedVersion : undefined);
             if (v) {
-                const statusSuffix = v.status === "draft" ? " (Draft)" : v.status === "published" ? " (Published)" : "";
-                return `v${v.version_number}${statusSuffix}`;
+                return `v${v.version_number}`;
             }
         }
         // Otherwise use the immediately-available version info from save responses
         if (currentVersionNumber != null) {
-            const statusSuffix = currentVersionStatus === "draft" ? " (Draft)" : currentVersionStatus === "published" ? " (Published)" : "";
-            return `v${currentVersionNumber}${statusSuffix}`;
+            return `v${currentVersionNumber}`;
         }
         return undefined;
-    }, [activeVersionId, versions, currentVersionNumber, currentVersionStatus, initialSelectedVersion]);
+    }, [activeVersionId, versions, currentVersionNumber, initialSelectedVersion]);
 
     const testerDisabledReason = useMemo(() => {
         if (isViewingHistoricalVersion) {
@@ -449,14 +427,11 @@ function WorkflowEditor({
         if (isDirty) {
             return "Save the latest draft before testing so the session uses the workflow you are looking at.";
         }
-        if (settingsSaving) {
-            return "Wait for the model settings to finish saving so the session uses them.";
-        }
         if (workflowValidationErrors.length > 0) {
             return "Resolve the current validation errors before starting another test.";
         }
         return null;
-    }, [isDirty, isViewingHistoricalVersion, settingsSaving, workflowValidationErrors.length]);
+    }, [isDirty, isViewingHistoricalVersion, workflowValidationErrors.length]);
 
     const handleOpenTester = useCallback(() => {
         if (window.innerWidth >= 1280) {
@@ -642,7 +617,6 @@ function WorkflowEditor({
                     isViewingHistoricalVersion={isViewingHistoricalVersion}
                     onBackToDraft={handleBackToDraft}
                     hasDraft={hasDraft}
-                    savingSettings={settingsSaving}
                     onPublished={handlePublished}
                     renameWorkflow={renameWorkflow}
                 />
@@ -681,7 +655,7 @@ function WorkflowEditor({
                                     variant={BackgroundVariant.Dots}
                                     gap={16}
                                     size={1}
-                                    color="#94a3b8"
+                                    color="var(--gq-line)"
                                 />
 
                                 {/* Top-right controls (hidden when viewing history) */}
@@ -719,7 +693,7 @@ function WorkflowEditor({
                                                 variant="outline"
                                                 size="icon"
                                                 onClick={() => rfInstance.current?.zoomIn()}
-                                                className="bg-white shadow-sm hover:shadow-md h-8 w-8"
+                                                className="h-8 w-8 bg-card shadow-sm hover:shadow-md"
                                             >
                                                 <Plus className="h-4 w-4" />
                                             </Button>
@@ -735,7 +709,7 @@ function WorkflowEditor({
                                                 variant="outline"
                                                 size="icon"
                                                 onClick={() => rfInstance.current?.zoomOut()}
-                                                className="bg-white shadow-sm hover:shadow-md h-8 w-8"
+                                                className="h-8 w-8 bg-card shadow-sm hover:shadow-md"
                                             >
                                                 <Minus className="h-4 w-4" />
                                             </Button>
@@ -751,7 +725,7 @@ function WorkflowEditor({
                                                 variant="outline"
                                                 size="icon"
                                                 onClick={() => rfInstance.current?.fitView()}
-                                                className="bg-white shadow-sm hover:shadow-md h-8 w-8"
+                                                className="h-8 w-8 bg-card shadow-sm hover:shadow-md"
                                             >
                                                 <Maximize2 className="h-4 w-4" />
                                             </Button>
@@ -771,7 +745,7 @@ function WorkflowEditor({
                                                         setNodes(layoutNodes(nodes, edges, 'TB', rfInstance));
                                                         setIsDirty(true);
                                                     }}
-                                                    className="bg-white shadow-sm hover:shadow-md h-8 w-8"
+                                                    className="h-8 w-8 bg-card shadow-sm hover:shadow-md"
                                                 >
                                                     <BrushCleaning className="h-4 w-4" />
                                                 </Button>
@@ -784,28 +758,6 @@ function WorkflowEditor({
                                 </TooltipProvider>
                             </div>
 
-                            {/* View switcher (Canvas / Model / Variables / Settings); the other views cover the canvas */}
-                            {!isViewingHistoricalVersion && (
-                                <EditorSetup
-                                    view={editorView}
-                                    onViewChange={setEditorView}
-                                    onSavingChange={setSettingsSaving}
-                                    workflowId={workflowId}
-                                    workflowName={workflowName}
-                                    workflowUuid={workflowUuid}
-                                    nodes={nodes}
-                                    workflowConfigurations={workflowConfigurations}
-                                    defaultCallDispositions={defaultCallDispositions}
-                                    defaultAnswerClassifierPrompt={defaultAnswerClassifierPrompt}
-                                    textChatInactivityTimeoutConstraints={textChatInactivityTimeoutConstraints}
-                                    widgetTextDefaults={widgetTextDefaults}
-                                    templateContextVariables={templateContextVariables}
-                                    dictionary={dictionary}
-                                    saveWorkflowConfigurations={saveWorkflowConfigurations}
-                                    saveTemplateContextVariables={saveTemplateContextVariables}
-                                    saveDictionary={saveDictionary}
-                                />
-                            )}
                         </div>
 
                         {isTesterRailOpen && (

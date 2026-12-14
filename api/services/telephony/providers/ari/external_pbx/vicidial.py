@@ -25,7 +25,7 @@ _CUSTOM_FIELDS_UPDATED = "CUSTOM FIELDS VALUES UPDATED"
 # organization's mapped disposition, so an org that wants VICIdial suppression
 # maps its do-not-call outcomes onto VICIdial's own DNC code.
 _DNC_STATUS = "DNC"
-# ``vicidial_list.status`` is VARCHAR(6). Dograh's own dispositions are longer
+# ``vicidial_list.status`` is VARCHAR(6). Fcoused's own dispositions are longer
 # than that (``voicemail_detected``), which is why an organization has to map
 # them onto its VICIdial codes before they can be written at all.
 _MAX_STATUS_LENGTH = 6

@@ -24,11 +24,19 @@ class FileMetadataResponse(TypedDict):
 
 
 class PresignedUploadUrlRequest(BaseModel):
-    file_name: str = Field(..., pattern=r".*\.csv$", description="CSV filename")
+    file_name: str = Field(
+        ...,
+        pattern=r"(?i).*\.(csv|xlsx)$",
+        description="CSV or Excel .xlsx filename",
+    )
     file_size: int = Field(
         ..., gt=0, le=10_485_760, description="File size in bytes (max 10MB)"
     )
-    content_type: str = Field(default="text/csv", description="File content type")
+    content_type: str = Field(
+        default="text/csv",
+        pattern=r"^(text/csv|application/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet)$",
+        description="File content type",
+    )
 
 
 class PresignedUploadUrlResponse(BaseModel):
@@ -295,18 +303,18 @@ async def get_file_metadata(
 @router.post(
     "/presigned-upload-url",
     response_model=PresignedUploadUrlResponse,
-    summary="Generate a presigned URL for direct CSV upload",
+    summary="Generate a presigned URL for direct campaign contact file upload",
 )
 async def get_presigned_upload_url(
     request: PresignedUploadUrlRequest,
     user=Depends(get_user),
 ):
-    """Generate a presigned PUT URL for direct CSV file upload to S3/MinIO.
+    """Generate a presigned PUT URL for CSV or Excel contact data upload.
 
     This endpoint enables browser-to-storage uploads without passing through the backend
 
     Access Control:
-    * All authenticated users can upload CSV files scoped to their organization.
+    * All authenticated users can upload contact files scoped to their organization.
     * Files are stored with organization-scoped keys for multi-tenancy.
 
     Returns:
@@ -315,10 +323,22 @@ async def get_presigned_upload_url(
     * expires_in: URL expiration time in seconds
     """
 
+    extension = request.file_name.rsplit(".", 1)[-1].lower()
+    expected_content_type = (
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        if extension == "xlsx"
+        else "text/csv"
+    )
+    if request.content_type != expected_content_type:
+        raise HTTPException(
+            status_code=400,
+            detail="File extension and content type do not match",
+        )
+
     # Sanitize filename - remove special chars, keep only alphanumeric, dash, underscore, and dot
     sanitized_name = re.sub(r"[^a-zA-Z0-9._-]", "_", request.file_name)
 
-    # Generate unique file key: campaigns/{org_id}/{uuid}_{filename}.csv
+    # Generate unique file key: campaigns/{org_id}/{uuid}_{filename}
     file_key = (
         f"campaigns/{user.selected_organization_id}/{uuid.uuid4()}_{sanitized_name}"
     )

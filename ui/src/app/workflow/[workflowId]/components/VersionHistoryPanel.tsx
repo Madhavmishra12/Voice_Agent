@@ -32,9 +32,9 @@ const statusLabel: Record<string, string> = {
 };
 
 const statusColor: Record<string, string> = {
-    draft: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
-    published: "bg-green-500/20 text-green-400 border-green-500/30",
-    archived: "bg-gray-500/20 text-muted-foreground border-gray-500/30",
+    draft: "bg-accent text-warning border-warning/30",
+    published: "bg-success/10 text-success border-success/30",
+    archived: "bg-raised text-muted-foreground border-border",
 };
 
 export const VersionHistoryPanel = ({

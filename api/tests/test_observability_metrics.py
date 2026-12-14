@@ -335,7 +335,7 @@ def test_scrape_requires_ops_secret(runtime, monkeypatch, secret, header, status
     with TestClient(app) as client:
         response = client.get(
             "/api/v1/metrics",
-            headers={"X-Dograh-Devops-Secret": header} if header else {},
+            headers={"X-Fcoused-Devops-Secret": header} if header else {},
         )
     assert response.status_code == status
     if status == 200:

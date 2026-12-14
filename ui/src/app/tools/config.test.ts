@@ -10,7 +10,7 @@ import { DEFAULT_TRANSFER_CALL_CONFIG } from "./config";
 describe("transfer introduction defaults", () => {
     it("matches the backend defaults published in OpenAPI", () => {
         const schema = JSON.parse(readFileSync(
-            resolve(process.cwd(), "../docs/api-reference/openapi.json"),
+            resolve(process.cwd(), "openapi.json"),
             "utf8",
         )).components.schemas.TransferCallConfig.properties;
 

@@ -100,8 +100,10 @@ def model_connection_catalog():
     for role in ROLES:
         providers = {}
         for cls in REGISTRY[ServiceType[role.upper()]].values():
-            schema = cls.model_json_schema(mode="validation")
             provider = cls.provider_definition
+            if provider.id == "dograh" and not ENABLE_DOGRAH_MANAGED_SERVICES:
+                continue
+            schema = cls.model_json_schema(mode="validation")
             properties = schema.get("properties", {})
             required = schema.get("required", [])
             settings = {
@@ -251,7 +253,7 @@ async def _named(organization_id, uuid):
 
 
 def dograh_model_configuration_spec(connection_uuid) -> dict:
-    """A pipeline specification running every role on one Dograh connection.
+    """A pipeline specification running every role on one Fcoused connection.
 
     Settings are left empty so each role takes the registry defaults.
     """
@@ -463,7 +465,7 @@ async def resolve_pre_call_model_configuration(
         and get_dograh_service_api_key(resolved.effective) is not None
     ):
         raise _invalid(
-            "Pre-call overrides cannot introduce an unauthorized Dograh service key"
+            "Pre-call overrides cannot introduce an unauthorized Fcoused service key"
         )
     selections = list(resolved.snapshot["services"].values())
     selections.extend(
@@ -510,7 +512,7 @@ async def _resolve_spec(
         row = connections[uuid]
         if row.provider == "dograh" and not ENABLE_DOGRAH_MANAGED_SERVICES:
             raise _invalid(
-                "Dograh-managed model services are disabled on this server. "
+                "Fcoused-managed model services are disabled on this server. "
                 "Select BYOK and connect your own model and speech providers."
             )
         if (
@@ -519,10 +521,10 @@ async def _resolve_spec(
             and spec.llm_fallback.rules
             and row.provider == "dograh"
         ):
-            raise _invalid("LLM fallbacks are unavailable in Dograh mode")
+            raise _invalid("LLM fallbacks are unavailable in Fcoused mode")
         if key.startswith("fallback_") and row.provider == "dograh":
             raise _invalid(
-                "Dograh manages its own fallbacks and cannot be a fallback target"
+                "Fcoused manages its own fallbacks and cannot be a fallback target"
             )
         schema = _schema(role, row.provider)
         allowed = (
@@ -556,14 +558,14 @@ async def _resolve_spec(
             dograh_keys.append(set(service.get_all_api_keys()))
     common = set.intersection(*dograh_keys) if dograh_keys else set()
     if dograh_keys and not common:
-        raise _invalid("All Dograh services in one run must share a service key")
+        raise _invalid("All Fcoused services in one run must share a service key")
     if (
         dograh_keys
         and preferred_dograh_key is not None
         and preferred_dograh_key not in common
     ):
         raise _invalid(
-            "Selected Dograh connections must support the run's authorized service key"
+            "Selected Fcoused connections must support the run's authorized service key"
         )
     dograh_key = (preferred_dograh_key or choice(sorted(common))) if common else None
     selected = {}

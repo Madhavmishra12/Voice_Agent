@@ -1,5 +1,18 @@
 import { getSignedUrlApiV1S3SignedUrlGet } from "@/client/sdk.gen";
 
+export function downloadTextFile(content: string, filename: string) {
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+}
+
 /**
  * Get a signed URL and download a file
  */

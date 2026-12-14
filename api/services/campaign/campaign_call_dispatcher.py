@@ -24,7 +24,10 @@ from api.services.campaign.errors import (
 from api.services.campaign.traffic_split import campaign_split, pick_variant
 from api.services.quota_service import authorize_workflow_run_start
 from api.services.workflow.initial_context import merge_external_initial_context
-from api.services.workflow.run_creation import prepare_workflow_run_inputs
+from api.services.workflow.run_creation import (
+    callback_definition_to_run,
+    prepare_workflow_run_inputs,
+)
 from api.utils.common import get_backend_endpoints
 
 if TYPE_CHECKING:
@@ -85,10 +88,18 @@ class CampaignCallDispatcher:
         # Resolve legacy configurations once, and reject incomplete shared setup
         # before taking any claims or concurrency slots.
         await self.get_provider_for_campaign(campaign)
+        interval_minutes = (campaign.orchestrator_metadata or {}).get(
+            "call_interval_minutes"
+        )
+        interval_minutes = (
+            interval_minutes
+            if isinstance(interval_minutes, int) and interval_minutes > 0
+            else None
+        )
         queued_runs = await db_client.claim_queued_runs_for_processing(
             campaign_id=campaign_id,
             scheduled_before=datetime.now(UTC),
-            limit=batch_size,
+            limit=1 if interval_minutes else batch_size,
         )
         if not queued_runs:
             return 0
@@ -116,6 +127,27 @@ class CampaignCallDispatcher:
                         )
                     )
                     processed_run_ids.add(queued_run.id)
+                    if interval_minutes:
+                        try:
+                            from api.services.campaign.sources.csv import CSVSyncService
+
+                            next_call_at = CSVSyncService._next_allowed_call_time(
+                                datetime.now(UTC) + timedelta(minutes=interval_minutes),
+                                (campaign.orchestrator_metadata or {}).get(
+                                    "schedule_config"
+                                ),
+                            )
+                            await db_client.defer_queued_campaign_runs_until(
+                                campaign.id,
+                                campaign.organization_id,
+                                next_call_at,
+                            )
+                        except Exception as exc:
+                            logger.error(
+                                "Could not enforce campaign call interval for campaign {}: {}",
+                                campaign.id,
+                                exc,
+                            )
                 except (
                     ConcurrentSlotAcquisitionError,
                     CampaignRateLimitTimeout,
@@ -242,8 +274,15 @@ class CampaignCallDispatcher:
                 "direction": "outbound",
                 "telephony_configuration_id": campaign.telephony_configuration_id,
             }
+            definition_id = variant["workflow_definition_id"]
+            if (campaign.orchestrator_metadata or {}).get("is_parent_callback"):
+                definition_id = await callback_definition_to_run(
+                    db_client,
+                    workflow,
+                    preferred_definition_id=definition_id,
+                )
             run_inputs = await prepare_workflow_run_inputs(
-                db_client, workflow, definition_id=variant["workflow_definition_id"]
+                db_client, workflow, definition_id=definition_id
             )
             workflow_run = await db_client.create_workflow_run(
                 name=f"WR-CAMPAIGN-{campaign.id}-{queued_run.id}",
@@ -258,7 +297,7 @@ class CampaignCallDispatcher:
                 campaign_traffic_split={
                     "variant_id": variant["id"],
                     "revision": split["revision"],
-                    "workflow_definition_id": variant["workflow_definition_id"],
+                    "workflow_definition_id": run_inputs.definition_id,
                     "weight": variant["weight"],
                 },
             )

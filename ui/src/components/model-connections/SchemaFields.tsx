@@ -76,6 +76,8 @@ function ValueInput({ id, name, schema, value, onChange, secret, required, provi
     const staticVoices = useMemo(() => {
         if (!provider || !hasModelOptions) return undefined;
         return getStaticVoices(provider, options, model);
+    // `options` is a fresh array each render; `optionsKey` tracks its contents.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [provider, optionsKey, model, hasModelOptions]);
     const voiceCatalog = Boolean(schema.voice_catalog && provider);
     const [custom, setCustom] = useState(false);

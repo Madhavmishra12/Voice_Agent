@@ -50,6 +50,7 @@ async def test_validate_user_configurations_checks_the_resolved_default(monkeypa
 
     response = await user_routes.validate_user_configurations(
         user=SimpleNamespace(provider_id="provider-123", selected_organization_id=42),
+        workflow_id=None,
     )
 
     assert response == {"status": [{"model": "all", "message": "ok"}]}

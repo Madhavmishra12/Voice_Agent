@@ -4,6 +4,7 @@ from typing import List, Literal, Optional, TypedDict, Union
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from api.constants import ENABLE_DOGRAH_MANAGED_SERVICES
 from api.db import db_client
 from api.db.models import (
     UserModel,
@@ -22,6 +23,7 @@ from api.schemas.workflow_configurations import (
 )
 from api.services.auth.depends import get_user
 from api.services.configuration.ai_model_configuration import (
+    get_effective_ai_model_configuration_for_workflow,
     get_resolved_ai_model_configuration,
 )
 from api.services.configuration.check_validity import (
@@ -44,6 +46,7 @@ from api.services.user_onboarding import (
 from api.services.workflow.answer_classification_service import (
     ANSWER_CLASSIFIER_SYSTEM_PROMPT,
 )
+from api.services.workflow.run_creation import prepare_workflow_run_inputs
 
 router = APIRouter(prefix="/user")
 
@@ -84,22 +87,27 @@ async def get_default_configurations() -> DefaultConfigurationsResponse:
         "llm": {
             provider: model_cls.model_json_schema()
             for provider, model_cls in REGISTRY[ServiceType.LLM].items()
+            if ENABLE_DOGRAH_MANAGED_SERVICES or provider != "dograh"
         },
         "tts": {
             provider: model_cls.model_json_schema()
             for provider, model_cls in REGISTRY[ServiceType.TTS].items()
+            if ENABLE_DOGRAH_MANAGED_SERVICES or provider != "dograh"
         },
         "stt": {
             provider: model_cls.model_json_schema()
             for provider, model_cls in REGISTRY[ServiceType.STT].items()
+            if ENABLE_DOGRAH_MANAGED_SERVICES or provider != "dograh"
         },
         "embeddings": {
             provider: model_cls.model_json_schema()
             for provider, model_cls in REGISTRY[ServiceType.EMBEDDINGS].items()
+            if ENABLE_DOGRAH_MANAGED_SERVICES or provider != "dograh"
         },
         "realtime": {
             provider: model_cls.model_json_schema()
             for provider, model_cls in REGISTRY[ServiceType.REALTIME].items()
+            if ENABLE_DOGRAH_MANAGED_SERVICES or provider != "dograh"
         },
         "default_providers": DEFAULT_SERVICE_PROVIDERS,
         "workflow_configurations": get_default_workflow_configurations(),
@@ -233,14 +241,35 @@ async def update_user_onboarding_state(
 @router.get("/configurations/user/validate")
 async def validate_user_configurations(
     user: UserModel = Depends(get_user),
+    workflow_id: int | None = Query(default=None),
 ) -> APIKeyStatusResponse:
-    """Check the organization's default model credentials with their providers."""
-    resolved_config = await get_resolved_ai_model_configuration(
-        organization_id=user.selected_organization_id,
-    )
+    """Check model credentials for a workflow or the organization default."""
+    if workflow_id is None:
+        resolved_config = await get_resolved_ai_model_configuration(
+            organization_id=user.selected_organization_id,
+        )
+        effective_config = resolved_config.effective
+    else:
+        workflow = await db_client.get_workflow(
+            workflow_id, organization_id=user.selected_organization_id
+        )
+        if workflow is None:
+            raise HTTPException(status_code=404, detail="Workflow not found")
+        run_inputs = await prepare_workflow_run_inputs(
+            db_client, workflow, use_draft=True
+        )
+        workflow_configurations = await db_client.get_definition_configurations(
+            run_inputs.definition_id,
+            organization_id=user.selected_organization_id,
+        )
+        resolved_config = await get_effective_ai_model_configuration_for_workflow(
+            organization_id=user.selected_organization_id,
+            workflow_configurations=workflow_configurations,
+        )
+        effective_config = resolved_config
     try:
         return await UserConfigurationValidator().validate(
-            resolved_config.effective,
+            effective_config,
             organization_id=user.selected_organization_id,
             created_by=user.provider_id,
         )
@@ -383,7 +412,7 @@ async def get_voices(
     provider_connection_uuid: Optional[str] = None,
     user: UserModel = Depends(get_user),
 ) -> VoicesResponse:
-    """Get voices from Dograh's managed catalog or a saved provider connection.
+    """Get voices from Fcoused's managed catalog or a saved provider connection.
 
     External providers require provider_connection_uuid for an active connection
     in the selected organization. Model and language filtering depends on the

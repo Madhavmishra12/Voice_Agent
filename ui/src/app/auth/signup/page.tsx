@@ -43,13 +43,17 @@ export default function SignupPage() {
       }
 
       // Set httpOnly cookies via server route
-      await fetch("/api/auth/session", {
+      const sessionResponse = await fetch("/api/auth/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: res.data.token, user: res.data.user }),
       });
+      if (!sessionResponse.ok) {
+        toast.error("Your account was created, but sign-in could not be completed. Please sign in.");
+        return;
+      }
 
-      window.location.href = "/after-sign-in";
+      window.location.href = "/onboarding/setup";
     } catch {
       toast.error("An error occurred. Please try again.");
     } finally {
@@ -60,8 +64,8 @@ export default function SignupPage() {
   return (
     <AuthShell>
       <div className="space-y-1.5 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">Start growing</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Create your GrowQR account</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gq-gold">Start growing</p>
+        <h1 className="text-3xl font-semibold tracking-tight">Create your Fcoused account</h1>
         <p className="text-sm text-muted-foreground">Set up your workspace and get started with agentic AI.</p>
       </div>
 
@@ -101,14 +105,14 @@ export default function SignupPage() {
             minLength={8}
           />
         </div>
-        <Button type="submit" className="w-full bg-[#ea580b] text-white hover:bg-[#c2410c]" disabled={loading}>
+        <Button type="submit" className="w-full" disabled={loading}>
           {loading ? "Creating account..." : "Create account"}
         </Button>
       </form>
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/auth/login" className="font-medium text-orange-700 underline-offset-4 hover:underline">
+        <Link href="/auth/login" className="font-medium text-primary underline-offset-4 hover:underline">
           Sign in
         </Link>
       </p>

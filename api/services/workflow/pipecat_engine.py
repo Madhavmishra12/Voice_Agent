@@ -25,7 +25,7 @@ from pipecat.frames.frames import (
 from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.services.llm_service import FunctionCallParams
-from pipecat.services.settings import LLMSettings
+from pipecat.services.settings import LLMSettings, TTSSettings
 from pipecat.utils.enums import EndTaskReason
 
 from api.db import db_client
@@ -92,6 +92,11 @@ from api.services.workflow.pipecat_engine_custom_tools import (
 from api.services.workflow.pipecat_engine_variable_extractor import (
     ENGINE_OWNED_CONTEXT_KEYS,
     VariableExtractionManager,
+)
+from api.services.workflow.public_demo_language import (
+    apply_public_demo_language,
+    public_demo_prompt_instruction,
+    selected_public_demo_language,
 )
 from api.services.workflow.tools.knowledge_base import (
     retrieve_from_knowledge_base,
@@ -440,10 +445,39 @@ class PipecatEngine:
 
             try:
                 # Perform variable extraction before transitioning to new node
-                await self._perform_variable_extraction_if_needed(
-                    self.active_agent.current_node,
-                    run_in_background=self._run_transition_variable_extraction_in_background,
+                current_node = self.active_agent.current_node
+                needs_language_selection = bool(
+                    current_node
+                    and current_node.extraction_enabled
+                    and any(
+                        variable.name == "preferred_language"
+                        for variable in current_node.extraction_variables or []
+                    )
                 )
+                needs_callback_capture = bool(
+                    current_node
+                    and current_node.extraction_enabled
+                    and any(
+                        variable.name == "callback_requested"
+                        for variable in current_node.extraction_variables or []
+                    )
+                )
+                await self._perform_variable_extraction_if_needed(
+                    current_node,
+                    # A selected spoken language must be applied before the
+                    # destination node can produce audio. Complete this small
+                    # extraction synchronously when the start node explicitly
+                    # captures `preferred_language`. Callback intent and its
+                    # confirmed time must also be captured before a closing
+                    # node can hang up.
+                    run_in_background=(
+                        False
+                        if needs_language_selection or needs_callback_capture
+                        else self._run_transition_variable_extraction_in_background
+                    ),
+                )
+                if needs_language_selection:
+                    await self._apply_preferred_speech_language(agent)
 
                 # Queue transition speech/audio before switching nodes
                 speech_type = transition_speech_type or "text"
@@ -506,6 +540,46 @@ class PipecatEngine:
                 await function_call_params.result_callback(error_result)
 
         return agent.bind_tool(self, transition_func, is_node_transition=True)
+
+    async def _apply_preferred_speech_language(self, agent: AgentRuntime) -> None:
+        """Apply a caller's explicit Hindi/English choice to Sarvam TTS."""
+        if selected_public_demo_language(self._call_context_vars) is not None:
+            # Public demo language is selected before dialing and already pins
+            # both Sarvam STT and TTS. Workflow extraction must not override it.
+            return
+        extracted = self._gathered_context.get("extracted_variables") or {}
+        language = extracted.get("preferred_language") or self._gathered_context.get(
+            "preferred_language"
+        )
+        normalized = str(language or "").strip().lower()
+        language_code = {
+            "hindi": "hi-IN",
+            "hi": "hi-IN",
+            "हिंदी": "hi-IN",
+            "english": "en-IN",
+            "en": "en-IN",
+            "अंग्रेज़ी": "en-IN",
+            "अंग्रेजी": "en-IN",
+        }.get(normalized)
+        if not language_code:
+            logger.warning(
+                "Caller language was not captured as Hindi or English; keeping the configured TTS language"
+            )
+            return
+
+        tts_configuration = getattr(agent.user_config, "tts", None)
+        provider = getattr(tts_configuration, "provider", None)
+        provider = getattr(provider, "value", provider)
+        if str(provider).lower() != "sarvam" or agent.tts is None:
+            logger.info(
+                f"Caller selected {normalized}; this TTS provider does not expose runtime language switching"
+            )
+            return
+
+        await agent.tts._update_settings(TTSSettings(language=language_code))
+        if self._agent_factory is not None:
+            await self._agent_factory.set_preferred_sarvam_stt_language(language_code)
+        logger.info(f"Applied caller's preferred Sarvam TTS language: {language_code}")
 
     async def _register_transition_function_with_llm(
         self,
@@ -858,24 +932,55 @@ class PipecatEngine:
             task.cancel()
         if pending:
             await asyncio.gather(*(task for task, _ in pending), return_exceptions=True)
-        skipped = call_status in (
-            EndTaskReason.PIPELINE_ERROR.value,
+        pipeline_error = call_status == EndTaskReason.PIPELINE_ERROR.value
+        hard_skip = call_status in (
             EndTaskReason.VOICEMAIL_DETECTED.value,
             *ANSWER_TERMINAL_REASONS,
         )
-        requests = [request for _, request in pending] if not skipped else []
-        current = self._snapshot_extraction_request(self.active_agent.current_node)
-        if current and not skipped:
-            # A transition may still be extracting the active node. Its final
-            # request uses the latest conversation and replaces that older work.
-            requests = [
-                request
-                for request in requests
-                if request["workflow_id"] != current["workflow_id"]
-                or request["definition_id"] != current["definition_id"]
-                or request["node_id"] != current["node_id"]
+        requests = [request for _, request in pending] if not hard_skip else []
+        callback_fields = {
+            "callback_requested",
+            "callback_preferred_time",
+            "callback_datetime_ist",
+            "callback_timezone",
+            "preferred_language",
+            "parent_name",
+            "student_name_or_id",
+        }
+
+        def callback_only(request: dict) -> dict | None:
+            variables = [
+                variable
+                for variable in request.get("variables", [])
+                if variable.get("name") in callback_fields
             ]
-            requests.append(current)
+            return {**request, "variables": variables} if variables else None
+
+        if pipeline_error:
+            # A closing-node error must not throw away an explicit callback
+            # request from the preceding node. Keep only callback/contact
+            # fields; partial-call ratings and disposition are still skipped.
+            requests = [
+                filtered
+                for request in requests
+                if (filtered := callback_only(request)) is not None
+            ]
+        current = self._snapshot_extraction_request(self.active_agent.current_node)
+        if current and not hard_skip:
+            if pipeline_error:
+                current = callback_only(current)
+            if current:
+                # A transition may still be extracting the active node. Its
+                # final request uses the latest conversation and replaces that
+                # older work for the same node.
+                requests = [
+                    request
+                    for request in requests
+                    if request["workflow_id"] != current["workflow_id"]
+                    or request["definition_id"] != current["definition_id"]
+                    or request["node_id"] != current["node_id"]
+                ]
+                requests.append(current)
         options = (
             [
                 option.model_copy(
@@ -883,7 +988,7 @@ class PipecatEngine:
                 ).model_dump(mode="json")
                 for option in self._call_dispositions
             ]
-            if should_extract_disposition and not skipped
+            if should_extract_disposition and not pipeline_error and not hard_skip
             else []
         )
         agent = self.active_agent
@@ -973,12 +1078,15 @@ class PipecatEngine:
             node=node, custom_tool_manager=manager
         )
         agent.tools = ToolsSchema(standard_tools=functions)
-        agent.system_prompt = prompt.text
+        system_prompt = public_demo_prompt_instruction(
+            prompt.text, self._call_context_vars
+        )
+        agent.system_prompt = system_prompt
         if agent.recording_router is not None:
             agent.recording_router.set_enabled(prompt.recording_enabled)
         if apply_settings:
             await agent.llm._update_settings(
-                LLMSettings(system_instruction=prompt.text)
+                LLMSettings(system_instruction=system_prompt)
             )
 
     async def _setup_llm_context(self, node: Node) -> None:
@@ -1551,7 +1659,7 @@ class PipecatEngine:
             call_disposition
         )
 
-        # Tagged with the untranslated disposition. Tags are Dograh's own
+        # Tagged with the untranslated disposition. Tags are Fcoused's own
         # vocabulary -- `user_speech`, `not_connected` -- and are what the
         # mapping-less view of a run is read from.
         self.record_call_tags([call_disposition])
@@ -1956,6 +2064,9 @@ class PipecatEngine:
         if agent.is_child:
             if self._agent_factory is None:
                 raise RuntimeError("Cannot build the initial agent without a factory")
+            demo_language = selected_public_demo_language(self._call_context_vars)
+            if demo_language:
+                user_config = apply_public_demo_language(user_config, demo_language)
             self._agent_factory.populate(agent, user_config=user_config)
         self._call_context_vars["runtime_configuration"] = dict(
             agent.runtime_configuration
