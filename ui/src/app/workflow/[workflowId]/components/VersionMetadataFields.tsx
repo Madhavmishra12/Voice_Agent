@@ -21,7 +21,7 @@ export function VersionMetadataFields({ versionName, description, onVersionNameC
         <>
             <div className="space-y-1.5">
                 <Label htmlFor={`${id}-name`} className="text-xs">
-                    Version name <span className="font-normal text-gray-400">(optional)</span>
+                    Version name <span className="font-normal text-muted-foreground">(optional)</span>
                 </Label>
                 <Input
                     id={`${id}-name`}
@@ -35,7 +35,7 @@ export function VersionMetadataFields({ versionName, description, onVersionNameC
             </div>
             <div className="space-y-1.5">
                 <Label htmlFor={`${id}-description`} className="text-xs">
-                    Change description <span className="font-normal text-gray-400">(optional)</span>
+                    Change description <span className="font-normal text-muted-foreground">(optional)</span>
                 </Label>
                 <Textarea
                     id={`${id}-description`}
@@ -48,7 +48,7 @@ export function VersionMetadataFields({ versionName, description, onVersionNameC
                     aria-describedby={`${id}-count`}
                     className="min-h-16 max-h-28 resize-none border-border bg-background"
                 />
-                <p id={`${id}-count`} className="text-right text-xs text-gray-500">{description.length}/500</p>
+                <p id={`${id}-count`} className="text-right text-xs text-muted-foreground">{description.length}/500</p>
             </div>
         </>
     );

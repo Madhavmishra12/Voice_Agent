@@ -143,7 +143,10 @@ services:
       - app-network
 
   api:
-    image: ${REGISTRY:-dograhai}/dograh-api:latest
+    image: fcoused-api:latest
+    build:
+      context: .
+      dockerfile: api/Dockerfile
     environment:
       # Core application config
       ENVIRONMENT: "${ENVIRONMENT:-local}"
@@ -173,6 +176,14 @@ services:
 
       # Redis configuration (using containerized redis)
       REDIS_URL: "redis://:${REDIS_PASSWORD:-redissecret}@redis:6379"
+
+      # Public, one-minute sales demo. The feature also has a Redis runtime
+      # switch (fcoused_demo:enabled=0) for immediate shutdown without a redeploy.
+      FCUSED_DEMO_ENABLED: "${FCUSED_DEMO_ENABLED:-true}"
+      FCUSED_DEMO_WORKFLOW_ID: "${FCUSED_DEMO_WORKFLOW_ID:-}"
+      FCUSED_DEMO_PUBLIC_ORIGIN: "${FCUSED_DEMO_PUBLIC_ORIGIN:-https://voice.fcoused.com}"
+      FCUSED_DEMO_MAX_CALLS_PER_IP_PER_DAY: "${FCUSED_DEMO_MAX_CALLS_PER_IP_PER_DAY:-10}"
+      FCUSED_DEMO_DAILY_MAX_RUNTIME_SECONDS: "${FCUSED_DEMO_DAILY_MAX_RUNTIME_SECONDS:-1200}"
 
       # Storage configuration - bundled MinIO by default. Set ENABLE_AWS_S3=true
       # in .env to make the API use AWS S3 or another S3-compatible server.
@@ -268,9 +279,11 @@ services:
       TELEPHONY_WS_TOKEN_ENFORCE: "${TELEPHONY_WS_TOKEN_ENFORCE:-false}"
 
       # Telemetry
-      ENABLE_TELEMETRY: "${ENABLE_TELEMETRY:-true}"
-      POSTHOG_API_KEY: "phc_ItizB1dP6yv7ZYobbcqrpxTdbomDA8hJFSEmAMdYvIr"
-      POSTHOG_HOST: "https://us.i.posthog.com"
+      # Off by default. To use your own PostHog project, set ENABLE_TELEMETRY=true
+      # and POSTHOG_API_KEY in your environment.
+      ENABLE_TELEMETRY: "${ENABLE_TELEMETRY:-false}"
+      POSTHOG_API_KEY: "${POSTHOG_API_KEY:-}"
+      POSTHOG_HOST: "${POSTHOG_HOST:-https://us.i.posthog.com}"
 
     ports:
       - "8000:8000"
@@ -295,7 +308,10 @@ services:
       - app-network
 
   ui:
-    image: ${REGISTRY:-dograhai}/dograh-ui:latest
+    image: fcoused-ui:latest
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
     environment:
       # Bind the Next.js standalone server to all interfaces
       HOSTNAME: "0.0.0.0"
@@ -305,11 +321,11 @@ services:
       NODE_ENV: "oss"
 
       # Flag to enable/ disable posthog
-      ENABLE_TELEMETRY: "${ENABLE_TELEMETRY:-true}"
+      ENABLE_TELEMETRY: "${ENABLE_TELEMETRY:-false}"
 
-      # Posthog
-      POSTHOG_KEY: "phc_ItizB1dP6yv7ZYobbcqrpxTdbomDA8hJFSEmAMdYvIr"
-      POSTHOG_HOST: "https://us.posthog.com"
+      # Posthog (your own project only; empty = disabled)
+      POSTHOG_KEY: "${POSTHOG_KEY:-}"
+      POSTHOG_HOST: "${POSTHOG_HOST:-https://us.posthog.com}"
     ports:
       - "3010:3010"
     depends_on:

@@ -1,6 +1,8 @@
 from api.db.agent_trigger_client import AgentTriggerClient
 from api.db.api_key_client import APIKeyClient
 from api.db.campaign_client import CampaignClient
+from api.db.channel_campaign_client import ChannelCampaignClient
+from api.db.crm_client import CRMClient
 from api.db.embed_token_client import EmbedTokenClient
 from api.db.folder_client import FolderClient
 from api.db.integration_client import IntegrationClient
@@ -38,6 +40,8 @@ class DBClient(
     IntegrationClient,
     WorkflowTemplateClient,
     CampaignClient,
+    CRMClient,
+    ChannelCampaignClient,
     ReportsClient,
     APIKeyClient,
     EmbedTokenClient,

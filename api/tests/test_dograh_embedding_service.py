@@ -1,4 +1,4 @@
-"""Tests for the Dograh-managed embedding service and its correlation resolver."""
+"""Tests for the Fcoused-managed embedding service and its correlation resolver."""
 
 from types import SimpleNamespace
 from unittest.mock import AsyncMock

@@ -28,6 +28,10 @@ import { copyTextToClipboard } from '@/lib/clipboard';
 import { formatDateTime } from '@/lib/dateTime';
 import logger from '@/lib/logger';
 
+// Managed service keys belong to the upstream hosted model service, which this
+// deployment does not use.
+const SHOW_MANAGED_SERVICE_KEYS = false;
+
 export default function APIKeysPage() {
     const { user, getAccessToken, redirectToLogin, loading } = useAuth();
     const { config } = useAppConfig();
@@ -152,6 +156,7 @@ export default function APIKeysPage() {
     }, [fetchApiKeys]);
 
     useEffect(() => {
+        if (!SHOW_MANAGED_SERVICE_KEYS) return;
         logger.debug('[APIKeysPage] useEffect for fetchServiceKeys triggered');
         fetchServiceKeys();
     }, [fetchServiceKeys]);
@@ -321,7 +326,7 @@ export default function APIKeysPage() {
 
     return (
         <>
-            <PageLayout title="Developer Portal" description="Manage your API keys to access GrowQR services programmatically">
+            <PageLayout title="Developer Portal" description="Manage your API keys to access Fcoused services programmatically">
 
                 {error && (
                     <div className="mb-4 p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive">
@@ -423,9 +428,10 @@ export default function APIKeysPage() {
                     )}
                 </PageSection>
 
-                {/* GrowQR Service Keys Section */}
-                <PageSection title="GrowQR Service Keys"
-                    description="Manage service keys for accessing GrowQR AI services (LLM, TTS, STT)"
+                {/* Managed (Dograh cloud) service keys are hidden on this self-hosted deployment */}
+                {SHOW_MANAGED_SERVICE_KEYS && (
+                <PageSection title="Fcoused Service Keys"
+                    description="Manage service keys for accessing Fcoused AI services (LLM, TTS, STT)"
                     actions={<>{showServiceKeyArchiveControls && (
                         <Button
                             variant="outline"
@@ -446,7 +452,7 @@ export default function APIKeysPage() {
                             </Button>
                         ) : (
                             <span className="text">
-                                To generate additional service keys, <a href="https://app.dograh.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Sign up on app.dograh.com</a>
+                                To generate additional service keys, <a href="https://voice.fcoused.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Sign up on voice.fcoused.com</a>
                             </span>
                         )}</>}>
                     {isServiceKeysLoading ? (
@@ -523,9 +529,10 @@ export default function APIKeysPage() {
                         </div>
                     )}
                 </PageSection>
+                )}
 
-                <div className="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                    <p className="text-sm text-yellow-600 dark:text-yellow-500">
+                <div className="rounded-lg border border-warning/30 bg-accent p-4">
+                    <p className="text-sm text-warning">
                         <strong>Important:</strong> Keep your API keys secure. Never share them publicly or commit them to version control.
                         API keys provide full access to your organization&apos;s resources.
                     </p>
@@ -589,8 +596,8 @@ export default function APIKeysPage() {
                                     </Button>
                                 </div>
                             </div>
-                            <div className="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                                <p className="text-sm text-yellow-600 dark:text-yellow-500">
+                            <div className="rounded-lg border border-warning/30 bg-accent p-4">
+                                <p className="text-sm text-warning">
                                     Store this key securely. It will only be shown once and cannot be retrieved later.
                                 </p>
                             </div>
@@ -613,7 +620,7 @@ export default function APIKeysPage() {
                     <DialogHeader>
                         <DialogTitle>Create New Service Key</DialogTitle>
                         <DialogDescription>
-                            Create a service key to access GrowQR AI services (LLM, TTS, STT)
+                            Create a service key to access Fcoused AI services (LLM, TTS, STT)
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
@@ -664,9 +671,9 @@ export default function APIKeysPage() {
                                     </Button>
                                 </div>
                             </div>
-                            <div className="p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-                                <p className="text-sm text-blue-600 dark:text-blue-500">
-                                    This key provides access to GrowQR AI services including LLM, Text-to-Speech, and Speech-to-Text.
+                            <div className="rounded-lg border border-cta/25 bg-accent p-4">
+                                <p className="text-sm text-gq-gold">
+                                    This key provides access to Fcoused AI services including LLM, Text-to-Speech, and Speech-to-Text.
                                     {createdServiceKey.expires_at && (
                                         <span className="block mt-1">
                                             Expires on: {formatDate(createdServiceKey.expires_at)}
@@ -674,8 +681,8 @@ export default function APIKeysPage() {
                                     )}
                                 </p>
                             </div>
-                            <div className="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                                <p className="text-sm text-yellow-600 dark:text-yellow-500">
+                            <div className="rounded-lg border border-warning/30 bg-accent p-4">
+                                <p className="text-sm text-warning">
                                     Store this key securely. It will only be shown once and cannot be retrieved later.
                                 </p>
                             </div>

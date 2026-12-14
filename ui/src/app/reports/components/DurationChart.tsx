@@ -26,19 +26,19 @@ interface DurationChartProps {
 }
 
 const COLORS = {
-  '0-10': '#dcfce7',    // green-100
-  '10-30': '#bbf7d0',   // green-200
-  '30-60': '#86efac',   // green-300
-  '60-120': '#4ade80',  // green-400
-  '120-180': '#22c55e', // green-500
-  '>180': '#16a34a',    // green-600
+  '0-10': '#D6A84F',
+  '10-30': '#F0D28A',
+  '30-60': '#2DC8A6',
+  '60-120': '#C9EF70',
+  '120-180': '#B1B9C7',
+  '>180': '#858E9F',
 };
 
 export function DurationChart({ data }: DurationChartProps) {
   const chartData = data.map((item) => ({
     ...item,
     label: `${item.bucket}s`,
-    fill: COLORS[item.bucket as keyof typeof COLORS] || '#6b7280',
+    fill: COLORS[item.bucket as keyof typeof COLORS] || '#858e9f',
   }));
 
   const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: Array<{ payload: DurationData & { label: string; fill: string } }> }) => {
@@ -56,28 +56,33 @@ export function DurationChart({ data }: DurationChartProps) {
   };
 
   return (
-    <Card>
+    <Card className="min-w-0 overflow-hidden">
       <CardHeader>
-        <CardTitle>Call Duration Distribution</CardTitle>
+        <CardTitle className="break-words leading-tight">Call duration distribution</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-w-0">
         {data.length === 0 ? (
-          <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+          <div className="flex h-[320px] items-center justify-center text-center text-muted-foreground">
             No duration data available
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={300}>
+          <>
+          <p className="mb-1 text-right text-xs text-muted-foreground">Number of calls</p>
+          <div className="h-[320px] w-full min-w-0 sm:h-[340px]">
+          <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartData}
-              margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+              margin={{ top: 8, right: 12, left: 4, bottom: 16 }}
             >
               <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: 12 }}
+                tick={{ fontSize: 11 }}
+                tickMargin={8}
               />
               <YAxis
-                tick={{ fontSize: 12 }}
+                width={36}
+                tick={{ fontSize: 11 }}
               />
               <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="count" radius={[4, 4, 0, 0]}>
@@ -87,6 +92,9 @@ export function DurationChart({ data }: DurationChartProps) {
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+          </div>
+          <p className="mt-1 text-center text-xs text-muted-foreground">Call duration (seconds)</p>
+          </>
         )}
       </CardContent>
     </Card>

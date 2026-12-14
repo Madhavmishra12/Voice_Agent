@@ -185,7 +185,7 @@ export default function ToolsPage() {
                 description: newToolDescription || undefined,
                 category: newToolCategory,
                 icon: categoryConfig?.iconName || "globe",
-                icon_color: categoryConfig?.iconColor || "#3B82F6",
+                icon_color: categoryConfig?.iconColor || "#D6A84F",
                 definition,
             };
 
@@ -314,7 +314,7 @@ export default function ToolsPage() {
     const getStatusBadge = (status: string) => {
         switch (status) {
             case "active":
-                return <Badge className="bg-green-500">Active</Badge>;
+                return <Badge variant="success">Active</Badge>;
             case "draft":
                 return <Badge variant="secondary">Draft</Badge>;
             case "archived":
@@ -338,7 +338,7 @@ export default function ToolsPage() {
     return (
         <>
             <PageLayout title="Tools" description={<>Manage reusable tools that can be used across your workflows.{" "}
-                <a href="https://docs.dograh.com/voice-agent/tools/introduction" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline">
+                <a href="https://fcoused.com/voice-agent/tools/introduction" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline">
                     Learn more <ExternalLink className="h-3 w-3" />
                 </a></>}>
 
@@ -410,7 +410,7 @@ export default function ToolsPage() {
                                                     className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center"
                                                     style={{
                                                         backgroundColor:
-                                                            tool.icon_color || getCategoryConfig(tool.category as ToolCategory)?.iconColor || "#3B82F6",
+                                                            tool.icon_color || getCategoryConfig(tool.category as ToolCategory)?.iconColor || "#D6A84F",
                                                     }}
                                                 >
                                                     {renderToolIcon(tool.category)}
@@ -473,7 +473,7 @@ export default function ToolsPage() {
                                                         className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center"
                                                         style={{
                                                             backgroundColor:
-                                                                tool.icon_color || getCategoryConfig(tool.category as ToolCategory)?.iconColor || "#3B82F6",
+                                                                tool.icon_color || getCategoryConfig(tool.category as ToolCategory)?.iconColor || "#D6A84F",
                                                         }}
                                                     >
                                                         {renderToolIcon(tool.category)}

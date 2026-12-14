@@ -1,20 +1,20 @@
 import { cn } from "@/lib/utils";
 
-// Shared GrowQR wordmark. Height is controlled by the caller; width follows
-// the logo's aspect ratio.
+// Shared Fcoused branding. The full supplied wordmark is used by default;
+// compact placements can keep the existing compact mark.
 export function BrandLogo({
   className,
-  inverse = false,
   mark = false,
 }: {
   className?: string;
-  inverse?: boolean;
   mark?: boolean;
 }) {
-  void inverse;
-  void mark;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/growqr-logo.png" alt="GrowQR Agentic AI" className={cn("w-auto select-none", className)} />
+    <img
+      src={mark ? "/fcoused-logo.png" : "/fcoused-wordmark.png"}
+      alt="Fcoused — Intelligence Amplified"
+      className={cn("w-auto select-none object-contain", mark && "max-w-12", className)}
+    />
   );
 }

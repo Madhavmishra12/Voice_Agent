@@ -73,8 +73,8 @@ const DiffCellView = ({ cell }: { cell: DiffCell | null }) => (
     <div
         className={cn(
             "h-full min-w-0 border-b border-border px-4 py-1 font-mono text-xs leading-5",
-            cell?.kind === "removed" && "bg-red-500/10 text-red-100",
-            cell?.kind === "added" && "bg-emerald-500/10 text-emerald-100",
+            cell?.kind === "removed" && "bg-destructive/10 text-destructive",
+            cell?.kind === "added" && "bg-success/10 text-success",
             cell?.kind === "unchanged" && "bg-background text-muted-foreground",
             !cell && "bg-muted text-muted-foreground",
         )}
@@ -87,8 +87,8 @@ const DiffCellView = ({ cell }: { cell: DiffCell | null }) => (
                         className={cn(
                             "box-decoration-clone",
                             segment.kind === "unchanged" && "bg-background text-muted-foreground",
-                            segment.kind === "removed" && "bg-red-500/35 text-red-50",
-                            segment.kind === "added" && "bg-emerald-500/35 text-emerald-50",
+                            segment.kind === "removed" && "bg-destructive/20 text-destructive",
+                            segment.kind === "added" && "bg-success/20 text-success",
                         )}
                     >
                         {segment.text}

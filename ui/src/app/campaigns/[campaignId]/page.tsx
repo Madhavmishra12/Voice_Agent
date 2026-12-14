@@ -380,9 +380,9 @@ export default function CampaignDetailPage() {
             case 'error':
                 return <AlertCircle className="h-4 w-4 text-destructive" />;
             case 'warning':
-                return <AlertTriangle className="h-4 w-4 text-amber-500" />;
+                return <AlertTriangle className="h-4 w-4 text-warning" />;
             default:
-                return <Info className="h-4 w-4 text-blue-500" />;
+                return <Info className="h-4 w-4 text-gq-gold" />;
         }
     };
 
@@ -611,7 +611,7 @@ export default function CampaignDetailPage() {
                                     {campaign.source_type === 'csv' ? (
                                         <button
                                             onClick={handleDownloadCsv}
-                                            className="text-blue-600 hover:text-blue-800 hover:underline text-sm break-all"
+                                            className="break-all text-sm text-primary hover:text-gq-gold hover:underline"
                                         >
                                             {campaign.source_id.split('/').pop()}
                                         </button>
@@ -620,7 +620,7 @@ export default function CampaignDetailPage() {
                                             href={campaign.source_id}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-blue-600 hover:text-blue-800 hover:underline text-sm break-all"
+                                            className="break-all text-sm text-primary hover:text-gq-gold hover:underline"
                                         >
                                             {campaign.source_id}
                                         </a>
@@ -633,7 +633,7 @@ export default function CampaignDetailPage() {
                                     {campaign.telephony_configuration_id ? (
                                         <button
                                             onClick={() => router.push(`/telephony-configurations/${campaign.telephony_configuration_id}`)}
-                                            className="text-blue-600 hover:text-blue-800 hover:underline"
+                                            className="text-primary hover:text-gq-gold hover:underline"
                                         >
                                             {campaign.telephony_configuration_name || `Configuration #${campaign.telephony_configuration_id}`}
                                         </button>
@@ -658,7 +658,7 @@ export default function CampaignDetailPage() {
                                     <dd className="mt-1">
                                         <button
                                             onClick={() => router.push(`/campaigns/${campaign.parent_campaign_id}`)}
-                                            className="text-blue-600 hover:text-blue-800 hover:underline"
+                                            className="text-primary hover:text-gq-gold hover:underline"
                                         >
                                             Campaign #{campaign.parent_campaign_id}
                                         </button>
@@ -671,7 +671,7 @@ export default function CampaignDetailPage() {
                                     <dd className="mt-1">
                                         <button
                                             onClick={() => router.push(`/campaigns/${campaign.redialed_campaign_id}`)}
-                                            className="text-blue-600 hover:text-blue-800 hover:underline"
+                                            className="text-primary hover:text-gq-gold hover:underline"
                                         >
                                             Campaign #{campaign.redialed_campaign_id}
                                         </button>
@@ -787,6 +787,13 @@ export default function CampaignDetailPage() {
                                 </div>
                             </div>
 
+                            {campaign.call_interval_minutes && (
+                                <div className="pl-4">
+                                    <dt className="text-sm text-muted-foreground">Gap between calls</dt>
+                                    <dd className="mt-1 font-medium">At least {campaign.call_interval_minutes} minutes between starts · one contact at a time</dd>
+                                </div>
+                            )}
+
                             {campaign.schedule_config?.enabled && (
                                 <div className="pl-4 border-l-2 border-muted space-y-3">
                                     <div>
@@ -800,7 +807,7 @@ export default function CampaignDetailPage() {
                                                 const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
                                                 return (
                                                     <div key={index} className="flex items-center gap-1">
-                                                        <Badge variant="outline" className="text-xs">{dayNames[slot.day_of_week]}</Badge>
+                                                        <Badge variant="outline" className="text-xs">{slot.day_of_week === -1 ? 'Every day' : dayNames[slot.day_of_week]}</Badge>
                                                         <span className="text-sm">{slot.start_time} - {slot.end_time}</span>
                                                     </div>
                                                 );

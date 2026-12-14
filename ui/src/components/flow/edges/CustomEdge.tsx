@@ -76,7 +76,7 @@ const EdgeDetailsDialog = ({ open, onOpenChange, data, onSave }: EdgeDetailsDial
                 <DialogHeader>
                     <DialogTitle>Edit Condition</DialogTitle>
                     {data?.invalid && data.validationMessage && (
-                        <div className="mt-2 flex items-center gap-2 rounded-md bg-red-50 p-2 text-sm text-red-500 border border-red-200">
+                        <div className="mt-2 flex items-center gap-2 rounded-md border border-destructive/25 bg-destructive/10 p-2 text-sm text-destructive">
                             <AlertCircle className="h-4 w-4" />
                             <span>{data.validationMessage}</span>
                         </div>
@@ -274,15 +274,15 @@ export default function CustomEdge(props: CustomEdgeProps) {
                     style={{
                         ...style,
                         stroke: selected
-                            ? '#3B82F6'  // blue-500 when selected
+                            ? 'var(--gq-action)'
                             : isHovered
-                                ? '#60A5FA'  // blue-400 when hovered
-                                : data?.invalid ? '#EF4444' : '#94A3B8',
+                                ? 'var(--gq-gold)'
+                                : data?.invalid ? 'var(--gq-error)' : 'var(--gq-muted-text)',
                         strokeWidth: selected ? 4 : isHovered ? 3 : 2.5,
                         filter: selected
-                            ? 'drop-shadow(0 0 8px rgba(59, 130, 246, 0.6))'
+                            ? 'drop-shadow(0 0 8px rgba(214, 168, 79, 0.45))'
                             : isHovered
-                                ? 'drop-shadow(0 0 6px rgba(96, 165, 250, 0.4))'
+                                ? 'drop-shadow(0 0 6px rgba(240, 210, 138, 0.35))'
                                 : 'none',
                         transition: 'stroke 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease',
                     }}
@@ -356,7 +356,7 @@ export default function CustomEdge(props: CustomEdgeProps) {
                             "transition-all duration-200",
                             data?.invalid
                                 ? "bg-destructive text-destructive-foreground"
-                                : "bg-amber-500 text-amber-950"
+                                : "bg-warning text-[#17130b]"
                         )}>
                             {data?.label || data?.condition || 'No condition'}
                         </div>

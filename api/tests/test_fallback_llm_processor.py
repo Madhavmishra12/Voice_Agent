@@ -1,4 +1,4 @@
-"""Exercise Dograh's race through unchanged Gemini services and frame queues."""
+"""Exercise Fcoused's race through unchanged Gemini services and frame queues."""
 
 import ast
 import asyncio

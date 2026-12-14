@@ -707,7 +707,7 @@ async def test_dograh_rejects_fallback_rules_but_allows_disabling_them(catalog):
     catalog(primary)
     catalog(backup)
     config = {**pipeline(primary), "llm_fallback": {"rules": [fallback_rule(backup)]}}
-    with pytest.raises(HTTPException, match="unavailable in Dograh mode") as exc:
+    with pytest.raises(HTTPException, match="unavailable in Fcoused mode") as exc:
         await service.resolve_inline_model_configuration(1, config)
     assert exc.value.status_code == 422
 
@@ -726,7 +726,7 @@ async def test_dograh_override_must_disable_inherited_fallbacks(catalog):
     config = {**pipeline(primary), "llm_fallback": {"rules": [fallback_rule(backup)]}}
     catalog(primary, default=True, configuration=config)
     override = {"llm": selection(dograh)}
-    with pytest.raises(HTTPException, match="unavailable in Dograh mode"):
+    with pytest.raises(HTTPException, match="unavailable in Fcoused mode"):
         await service.resolve_model_configuration(1, api_override=override)
 
     override["llm_fallback"] = {"rules": []}

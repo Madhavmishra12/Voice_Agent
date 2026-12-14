@@ -22,7 +22,8 @@ import { Separator } from '@/components/ui/separator';
 import { detailFromError } from '@/lib/apiError';
 import { useAuth } from '@/lib/auth';
 
-import CampaignAdvancedSettings, { getTimezoneValue, type TimeSlot } from '../../CampaignAdvancedSettings';
+import CampaignAdvancedSettings from '../../CampaignAdvancedSettings';
+import CampaignScheduleSettings, { getTimezoneValue, type TimeSlot } from '../../CampaignScheduleSettings';
 import TrafficSplitEditor, { trafficSplitError } from '../../TrafficSplitEditor';
 
 export default function EditCampaignPage() {
@@ -41,6 +42,7 @@ export default function EditCampaignPage() {
     const [splitChanged, setSplitChanged] = useState(false);
     const [maxConcurrency, setMaxConcurrency] = useState<string>('');
     const [rateLimitPerSecond, setRateLimitPerSecond] = useState('1');
+    const [callIntervalMinutes, setCallIntervalMinutes] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -62,7 +64,7 @@ export default function EditCampaignPage() {
     const [scheduleEnabled, setScheduleEnabled] = useState(false);
     const [scheduleTimezone, setScheduleTimezone] = useState<ITimezoneOption | string>('UTC');
     const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([
-        { day_of_week: 0, start_time: '09:00', end_time: '17:00' },
+        { day_of_week: -1, start_time: '10:00', end_time: '18:00' },
     ]);
     // Circuit breaker config state
     const [circuitBreakerEnabled, setCircuitBreakerEnabled] = useState(true);
@@ -133,6 +135,7 @@ export default function EditCampaignPage() {
                 setSplitChanged(false);
                 setRateLimitPerSecond(String(c.rate_limit_per_second));
                 setMaxConcurrency(c.max_concurrency ? String(c.max_concurrency) : '');
+                setCallIntervalMinutes(c.call_interval_minutes ? String(c.call_interval_minutes) : '');
 
                 // Retry config
                 setRetryEnabled(c.retry_config.enabled);
@@ -195,7 +198,12 @@ export default function EditCampaignPage() {
         }
 
         const maxConcurrencyValue = maxConcurrency ? Number(maxConcurrency) : null;
-        if (maxConcurrencyValue !== null && (
+        const callIntervalValue = callIntervalMinutes.trim() ? Number(callIntervalMinutes) : null;
+        if (callIntervalValue !== null && (!Number.isInteger(callIntervalValue) || callIntervalValue < 1 || callIntervalValue > 1440)) {
+            toast.error('Call interval must be between 1 and 1440 minutes');
+            return;
+        }
+        if (!callIntervalValue && maxConcurrencyValue !== null && (
             !Number.isInteger(maxConcurrencyValue) || maxConcurrencyValue < 1 || maxConcurrencyValue > effectiveLimit
         )) {
             toast.error(`Max concurrent calls must be between 1 and your organization limit (${effectiveLimit})`);
@@ -245,7 +253,7 @@ export default function EditCampaignPage() {
                 : {
                     enabled: false,
                     timezone: timezoneValue,
-                    slots: [{ day_of_week: 0, start_time: '09:00', end_time: '17:00' }],
+                    slots: [{ day_of_week: -1, start_time: '10:00', end_time: '18:00' }],
                 };
 
             const circuitBreakerConfig = {
@@ -262,8 +270,9 @@ export default function EditCampaignPage() {
                     name: campaignName,
                     ...(splitChanged ? { traffic_split: { variants } } : {}),
                     retry_config: retryConfig,
-                    max_concurrency: maxConcurrencyValue,
+                    max_concurrency: callIntervalValue ? 1 : maxConcurrencyValue,
                     rate_limit_per_second: dialRate,
+                    call_interval_minutes: callIntervalValue,
                     schedule_config: scheduleConfig,
                     circuit_breaker: circuitBreakerConfig,
                 },
@@ -355,9 +364,21 @@ export default function EditCampaignPage() {
 
                         <TrafficSplitEditor value={variants} onChange={value => { setVariants(value); setSplitChanged(true); }} disabled={isSubmitting} editing />
 
+                        <CampaignScheduleSettings
+                            callIntervalMinutes={callIntervalMinutes}
+                            onCallIntervalMinutesChange={setCallIntervalMinutes}
+                            scheduleEnabled={scheduleEnabled}
+                            onScheduleEnabledChange={setScheduleEnabled}
+                            scheduleTimezone={scheduleTimezone}
+                            onScheduleTimezoneChange={setScheduleTimezone}
+                            timeSlots={timeSlots}
+                            onTimeSlotsChange={setTimeSlots}
+                        />
+
                         <CampaignAdvancedSettings
                             maxConcurrency={maxConcurrency}
                             onMaxConcurrencyChange={setMaxConcurrency}
+                            singleCallMode={Boolean(callIntervalMinutes.trim())}
                             effectiveLimit={effectiveLimit}
                             orgConcurrentLimit={orgConcurrentLimit}
                             fromNumbersCount={fromNumbersCount}
@@ -376,12 +397,6 @@ export default function EditCampaignPage() {
                             onRetryOnNoAnswerChange={setRetryOnNoAnswer}
                             retryOnVoicemail={retryOnVoicemail}
                             onRetryOnVoicemailChange={setRetryOnVoicemail}
-                            scheduleEnabled={scheduleEnabled}
-                            onScheduleEnabledChange={setScheduleEnabled}
-                            scheduleTimezone={scheduleTimezone}
-                            onScheduleTimezoneChange={setScheduleTimezone}
-                            timeSlots={timeSlots}
-                            onTimeSlotsChange={setTimeSlots}
                             circuitBreakerEnabled={circuitBreakerEnabled}
                             onCircuitBreakerEnabledChange={setCircuitBreakerEnabled}
                             circuitBreakerFailureThreshold={circuitBreakerFailureThreshold}

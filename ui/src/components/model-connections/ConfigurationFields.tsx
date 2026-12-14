@@ -142,7 +142,7 @@ export function ConfigurationFields({ configuration, catalog, connections, onCha
         setActiveRole(null);
         onChange(configurationForMode(nextMode, configuration, catalog, connections));
     };
-    const changeGrowQRConnection = (value: string) => {
+    const changeFcousedConnection = (value: string) => {
         const connection = dograhConnections.find(item => item.uuid === value);
         if (connection) onChange(dograhConfiguration(catalog, connection, configuration, connections));
     };
@@ -185,10 +185,10 @@ export function ConfigurationFields({ configuration, catalog, connections, onCha
         })}
         <div className="space-y-1.5">
             <div className="flex min-h-6 items-center justify-between gap-2">
-                <Label htmlFor="dograh-provider-connection">GrowQR account</Label>
+                <Label htmlFor="fcoused-provider-connection">Fcoused account</Label>
             </div>
-            <ProviderSelect id="dograh-provider-connection" required value={dograhValue} onValueChange={changeGrowQRConnection}
-                placeholder="Choose an account" addLabel="Add a GrowQR account" onAdd={() => setAdding("dograh")}
+            <ProviderSelect id="fcoused-provider-connection" required value={dograhValue} onValueChange={changeFcousedConnection}
+                placeholder="Choose an account" addLabel="Add a Fcoused account" onAdd={() => setAdding("dograh")}
                 options={dograhConnections.map(connection => ({ value: connection.uuid, label: connection.name }))} />
         </div>
     </div>;
@@ -237,8 +237,8 @@ export function ConfigurationFields({ configuration, catalog, connections, onCha
     };
 
     return <div ref={root} className={compact ? "space-y-3" : "space-y-4"}>
-        {legacyManagedConfiguration && <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
-            This configuration still uses GrowQR-managed models. Choose BYOK below and save your own provider connections to move it to your account.
+        {legacyManagedConfiguration && <p role="status" className="rounded-md border border-warning/30 bg-accent p-3 text-sm text-gq-secondary-text">
+            This configuration still uses Fcoused-managed models. Choose BYOK below and save your own provider connections to move it to your account.
         </p>}
         <ModeChoice value={mode} onChange={changeMode} />
         {mode === "dograh" ? dograhPanel : <Tabs value={currentRole} onValueChange={value => setActiveRole(value as ServiceRole)} className="gap-0 overflow-hidden rounded-lg border bg-card">
@@ -247,7 +247,7 @@ export function ConfigurationFields({ configuration, catalog, connections, onCha
                     const summary = tabSummary(role);
                     return <TabsTrigger key={role} value={role} className={SERVICE_TAB} aria-labelledby={`${id}-${role}`} aria-describedby={`${id}-${role}-summary`}>
                         <span id={`${id}-${role}`} className="text-sm font-medium">{ROLE_LABELS[role]}</span>{" "}
-                        <span id={`${id}-${role}-summary`} className={cn("max-w-full truncate text-xs font-normal", summary.missing ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>{summary.text}</span>
+                        <span id={`${id}-${role}-summary`} className={cn("max-w-full truncate text-xs font-normal", summary.missing ? "text-warning" : "text-muted-foreground")}>{summary.text}</span>
                     </TabsTrigger>;
                 })}
             </TabsList>
@@ -256,7 +256,7 @@ export function ConfigurationFields({ configuration, catalog, connections, onCha
             </TabsContent>)}
         </Tabs>}
         {adding && <AddProviderDialog open onOpenChange={open => { if (!open) setAdding(null); }} catalog={catalog}
-            title={adding === "dograh" ? "Add a GrowQR account" : `Add ${ROLE_ARTICLES[adding]} ${ROLE_LABELS[adding]} provider`}
+            title={adding === "dograh" ? "Add a Fcoused account" : `Add ${ROLE_ARTICLES[adding]} ${ROLE_LABELS[adding]} provider`}
             providerKeys={addProviderKeys(adding)} role={adding === "dograh" ? undefined : adding} onSaved={connectionAdded} />}
     </div>;
 }

@@ -151,7 +151,7 @@ def _complete(mode, sections):
 def sections_from_v2(value):
     """Return (mode, {role: service}) for a V2 payload.
 
-    Mirrors compile_ai_model_configuration_v2: Dograh mode expands the single
+    Mirrors compile_ai_model_configuration_v2: Fcoused mode expands the single
     managed key into one service per role; BYOK mode already stores a service
     per role.
     """
@@ -273,7 +273,10 @@ class OrganizationCatalog:
                     "uuid": row_uuid,
                     "organization_id": self.organization_id,
                     "name": self._name(
-                        "connection", provider.replace("_", " ").title()
+                        "connection",
+                        "Fcoused"
+                        if provider == "dograh"
+                        else provider.replace("_", " ").title(),
                     ),
                     "provider": provider,
                     "credentials": json.dumps(credentials),

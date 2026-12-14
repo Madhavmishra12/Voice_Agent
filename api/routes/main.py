@@ -8,7 +8,9 @@ from pydantic import BaseModel
 from api.routes.agent_stream import router as agent_stream_router
 from api.routes.auth import router as auth_router
 from api.routes.campaign import router as campaign_router
+from api.routes.channel_campaigns import router as channel_campaigns_router
 from api.routes.credentials import router as credentials_router
+from api.routes.crm import router as crm_router
 from api.routes.folder import router as folder_router
 from api.routes.knowledge_base import router as knowledge_base_router
 from api.routes.model_connections import router as model_connections_router
@@ -16,6 +18,7 @@ from api.routes.node_types import router as node_types_router
 from api.routes.organization import router as organization_router
 from api.routes.organization_usage import router as organization_usage_router
 from api.routes.public_agent import router as public_agent_router
+from api.routes.public_demo import router as public_demo_router
 from api.routes.public_download import router as public_download_router
 from api.routes.public_embed import router as public_embed_router
 from api.routes.public_embed_chat import router as public_embed_chat_router
@@ -47,6 +50,8 @@ router.include_router(workflow_text_chat_router)
 router.include_router(user_router)
 router.include_router(campaign_router)
 router.include_router(credentials_router)
+router.include_router(crm_router)
+router.include_router(channel_campaigns_router)
 router.include_router(tool_router)
 router.include_router(organization_router)
 router.include_router(model_connections_router)
@@ -58,6 +63,7 @@ router.include_router(webrtc_signaling_router)
 router.include_router(turn_credentials_router)
 router.include_router(public_embed_router)
 router.include_router(public_embed_chat_router)
+router.include_router(public_demo_router)
 router.include_router(public_agent_router)
 router.include_router(public_download_router)
 router.include_router(workflow_embed_router)
@@ -152,7 +158,7 @@ class AutoscaleMetricResponse(BaseModel):
     value: int
 
 
-DOGRAH_DEVOPS_SECRET_HEADER = "X-Dograh-Devops-Secret"
+DOGRAH_DEVOPS_SECRET_HEADER = "X-Fcoused-Devops-Secret"
 
 
 def _verify_devops_secret(

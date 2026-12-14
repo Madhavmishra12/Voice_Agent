@@ -96,7 +96,7 @@ async def validate_workflow_model_compatibility(
             if not key or data.get("qa_api_key") != key:
                 raise HTTPException(
                     status_code=422,
-                    detail="QA must use the run's selected Dograh service key.",
+                    detail="QA must use the run's selected Fcoused service key.",
                 )
     voicemail = (definition.workflow_configurations or {}).get(
         "voicemail_detection"
@@ -109,7 +109,7 @@ async def validate_workflow_model_compatibility(
         if not key or voicemail.get("api_key") != key:
             raise HTTPException(
                 status_code=422,
-                detail="Voicemail detection must use the run's selected Dograh service key.",
+                detail="Voicemail detection must use the run's selected Fcoused service key.",
             )
 
 
@@ -141,7 +141,7 @@ async def resolve_run_model_configuration(
 
     Layers organization, workflow and API overrides, validates, and stores the
     result on the run once. Authorization runs against this setup, so the
-    pre-call fetch applied later can only patch within its Dograh key.
+    pre-call fetch applied later can only patch within its Fcoused key.
     """
     from api.services.configuration.model_connections import (
         hydrate_model_configuration_snapshot,

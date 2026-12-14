@@ -324,10 +324,10 @@ class TelephonyTrunkModel(Base):
     single route through that account — a primary carrier, a failover, a second
     region.
 
-    Only providers whose Dograh integration declares ``trunk_settings_cls`` get
+    Only providers whose Fcoused integration declares ``trunk_settings_cls`` get
     rows here. That is a statement about our integration, not about the vendor:
     Twilio, Plivo and Telnyx all sell SIP trunking and let you assign numbers to
-    a trunk in their own consoles, but Dograh drives them through their
+    a trunk in their own consoles, but Fcoused drives them through their
     call-control APIs, where the account itself is the only route. Their numbers
     carry a null trunk.
 
@@ -353,8 +353,8 @@ class TelephonyTrunkModel(Base):
     # Provider-specific payload, validated by the provider's trunk settings
     # schema: region and sip_domain for Cloudonix, endpoint details for ARI.
     settings = Column(JSON, nullable=False, default=dict)
-    # The provider's own identifier for this trunk, recorded when Dograh
-    # provisions it remotely. Kept out of ``settings`` because it is Dograh's
+    # The provider's own identifier for this trunk, recorded when Fcoused
+    # provisions it remotely. Kept out of ``settings`` because it is Fcoused's
     # bookkeeping rather than operator input, and is stripped from responses.
     external_id = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
@@ -556,6 +556,229 @@ class FolderModel(Base):
     # Folder names must be unique within an organization.
     __table_args__ = (
         UniqueConstraint("organization_id", "name", name="uq_folder_org_name"),
+    )
+
+
+class CRMContactModel(Base):
+    """A first-party lead/contact record owned by one organization."""
+
+    __tablename__ = "crm_contacts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    owner_user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    name = Column(String(160), nullable=False)
+    phone = Column(String(40), nullable=True)
+    email = Column(String(320), nullable=True)
+    company = Column(String(160), nullable=True)
+    stage = Column(String(60), nullable=False, default="New", server_default="New")
+    source = Column(
+        String(80), nullable=False, default="manual", server_default="manual"
+    )
+    notes = Column(Text, nullable=False, default="", server_default="")
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    __table_args__ = (
+        Index("ix_crm_contacts_org_created", "organization_id", "created_at"),
+        Index("ix_crm_contacts_org_stage", "organization_id", "stage"),
+    )
+
+
+class CRMTaskModel(Base):
+    """A follow-up task in the built-in CRM, optionally linked to a contact."""
+
+    __tablename__ = "crm_tasks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    contact_id = Column(
+        Integer, ForeignKey("crm_contacts.id", ondelete="CASCADE"), nullable=True
+    )
+    created_by_user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    assignee_user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=False, default="", server_default="")
+    status = Column(String(20), nullable=False, default="open", server_default="open")
+    priority = Column(
+        String(20), nullable=False, default="medium", server_default="medium"
+    )
+    due_at = Column(DateTime(timezone=True), nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    __table_args__ = (
+        Index("ix_crm_tasks_org_status", "organization_id", "status"),
+        Index("ix_crm_tasks_contact", "contact_id"),
+    )
+
+
+class ChannelConnectionModel(Base):
+    """Provider credentials for one outreach channel (email, SMS, WhatsApp, socials).
+
+    ``config`` holds provider secrets. API responses only ever expose a masked
+    copy; see ``api.services.channel_campaigns.channels``.
+    """
+
+    __tablename__ = "channel_connections"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    channel = Column(String(30), nullable=False)
+    display_name = Column(String(200), nullable=False, default="", server_default="")
+    config = Column(JSON, nullable=False, default=dict)
+    created_by = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    __table_args__ = (
+        UniqueConstraint("organization_id", "channel", name="uq_channel_connection"),
+    )
+
+
+class ChannelCampaignModel(Base):
+    """A multi-channel outreach campaign over CRM leads and social accounts."""
+
+    __tablename__ = "channel_campaigns"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_by = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    workflow_id = Column(
+        Integer, ForeignKey("workflows.id", ondelete="SET NULL"), nullable=True
+    )
+    name = Column(String(160), nullable=False)
+    objective = Column(
+        String(40),
+        nullable=False,
+        default="lead_generation",
+        server_default="lead_generation",
+    )
+    channels = Column(JSON, nullable=False, default=list)
+    audience = Column(
+        String(30), nullable=False, default="all_leads", server_default="all_leads"
+    )
+    audience_stage = Column(String(60), nullable=True)
+    message = Column(Text, nullable=False, default="", server_default="")
+    email_subject = Column(String(200), nullable=False, default="", server_default="")
+    image_url = Column(String(1000), nullable=True)
+    start_date = Column(String(10), nullable=True)
+    window_start = Column(
+        String(5), nullable=False, default="10:00", server_default="10:00"
+    )
+    window_end = Column(
+        String(5), nullable=False, default="19:00", server_default="19:00"
+    )
+    timezone = Column(
+        String(64),
+        nullable=False,
+        default="Asia/Kolkata",
+        server_default="Asia/Kolkata",
+    )
+    daily_limit = Column(Integer, nullable=False, default=100, server_default="100")
+    status = Column(String(20), nullable=False, default="draft", server_default="draft")
+    source = Column(
+        String(30), nullable=False, default="manual", server_default="manual"
+    )
+    contact_file = Column(JSON, nullable=True)
+    last_error = Column(Text, nullable=True)
+    launched_at = Column(DateTime(timezone=True), nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    __table_args__ = (
+        Index("ix_channel_campaigns_org_status", "organization_id", "status"),
+    )
+
+
+class ChannelDeliveryModel(Base):
+    """One send on one channel: a message to a lead, or a social post."""
+
+    __tablename__ = "channel_deliveries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    campaign_id = Column(
+        Integer,
+        ForeignKey("channel_campaigns.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    contact_id = Column(
+        Integer, ForeignKey("crm_contacts.id", ondelete="SET NULL"), nullable=True
+    )
+    channel = Column(String(30), nullable=False)
+    recipient = Column(String(320), nullable=True)
+    status = Column(
+        String(20), nullable=False, default="pending", server_default="pending"
+    )
+    provider_message_id = Column(String(200), nullable=True)
+    error = Column(Text, nullable=True)
+    sent_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    __table_args__ = (
+        Index("ix_channel_deliveries_campaign_status", "campaign_id", "status"),
+        UniqueConstraint(
+            "campaign_id", "channel", "contact_id", name="uq_channel_delivery_contact"
+        ),
     )
 
 

@@ -13,12 +13,15 @@ import type { RecordingResponseSchema } from "@/client/types.gen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAppConfig } from "@/context/AppConfigContext";
 import { useAudioPlayback } from "@/hooks/useAudioPlayback";
 import { useOrganizationTimezone } from "@/hooks/useOrganizationTimezone";
+import { detailFromError } from "@/lib/apiError";
 import { formatDateTime } from "@/lib/dateTime";
 import logger from "@/lib/logger";
 
 export default function RecordingsList({ refreshKey }: { refreshKey?: number }) {
+    const { config } = useAppConfig();
     const organizationTimezone = useOrganizationTimezone();
     const [recordings, setRecordings] = useState<RecordingResponseSchema[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -41,8 +44,11 @@ export default function RecordingsList({ refreshKey }: { refreshKey?: number }) 
                 query: {},
             });
 
-            if (response.error || !response.data) {
-                throw new Error("Failed to fetch recordings");
+            if (response.error) {
+                throw new Error(detailFromError(response.error, "Failed to fetch recordings"));
+            }
+            if (!response.data) {
+                throw new Error("The recordings service returned no data.");
             }
 
             setRecordings(response.data.recordings);
@@ -55,8 +61,12 @@ export default function RecordingsList({ refreshKey }: { refreshKey?: number }) 
     }, []);
 
     useEffect(() => {
+        // Wait for /api/config/version to resolve and update the generated API
+        // client's backend URL. Otherwise this first request can race config
+        // loading and go to the UI origin (localhost:3003) instead of the API.
+        if (!config) return;
         fetchRecordings();
-    }, [fetchRecordings, refreshKey]);
+    }, [config, fetchRecordings, refreshKey]);
 
     const handleDelete = async (recordingId: string) => {
         if (!confirm("Are you sure you want to delete this recording?")) return;

@@ -1,4 +1,4 @@
-"""Review gates for the private Pipecat contracts used by Dograh's worker.
+"""Review gates for the private Pipecat contracts used by Fcoused's worker.
 
 The behavioral tests in test_pipeline_worker_startup.py prove shutdown and
 resource ownership. This fixture separately catches upstream method additions,
@@ -28,7 +28,7 @@ CONTRACT_PATH = (
 )
 
 # Include the runner and bus dispatch: setup can be cancelled before StartFrame
-# or activation, and those requests must still reach Dograh's _cancel override.
+# or activation, and those requests must still reach Fcoused's _cancel override.
 LIFECYCLE_METHODS = {
     PipelineWorker: (
         "run",

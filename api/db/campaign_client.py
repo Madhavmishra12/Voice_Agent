@@ -15,6 +15,7 @@ from api.db.models import (
     WorkflowDefinitionModel,
     WorkflowModel,
     WorkflowRunModel,
+    organization_users_association,
 )
 from api.enums import WorkflowRunState
 from api.schemas.campaign import TrafficSplitRequest
@@ -407,6 +408,7 @@ class CampaignClient(BaseDBClient):
         retry_config: Optional[dict] = None,
         max_concurrency: Optional[int] = None,
         schedule_config: Optional[dict] = None,
+        call_interval_minutes: Optional[int] = None,
         circuit_breaker: Optional[dict] = None,
         telephony_configuration_id: Optional[int] = None,
         rate_limit_per_second: int = 1,
@@ -422,6 +424,8 @@ class CampaignClient(BaseDBClient):
                 orchestrator_metadata["max_concurrency"] = max_concurrency
             if schedule_config is not None:
                 orchestrator_metadata["schedule_config"] = schedule_config
+            if call_interval_minutes is not None:
+                orchestrator_metadata["call_interval_minutes"] = call_interval_minutes
             if circuit_breaker is not None:
                 orchestrator_metadata["circuit_breaker"] = circuit_breaker
 
@@ -872,6 +876,158 @@ class CampaignClient(BaseDBClient):
             await session.refresh(campaign)
         return campaign
 
+    async def create_parent_callback_campaign_once(
+        self,
+        workflow_run_id: int,
+        organization_id: int,
+        *,
+        phone_number: str,
+        scheduled_for: datetime,
+        context_variables: dict[str, Any],
+        calendar_event_id: str | None,
+        calendar_event_url: str | None,
+        timezone: str,
+    ) -> tuple[int, bool]:
+        """Create an idempotent one-contact campaign for a confirmed callback.
+
+        The original workflow run is the lock and idempotency key. Its
+        ``vidya_callback`` annotation is written in the same transaction as the
+        campaign and queued contact so a retried post-call integration cannot
+        dial the parent twice.
+        """
+        if not phone_number.strip():
+            raise ValueError("A callback phone number is required")
+
+        async with self.async_session() as session:
+            run = await session.scalar(
+                select(WorkflowRunModel)
+                .join(WorkflowModel, WorkflowModel.id == WorkflowRunModel.workflow_id)
+                .where(
+                    WorkflowRunModel.id == workflow_run_id,
+                    WorkflowModel.organization_id == organization_id,
+                )
+                .with_for_update(of=WorkflowRunModel)
+            )
+            if run is None:
+                raise ValueError("Parent workflow run was not found")
+
+            annotations = dict(run.annotations or {})
+            callback_state = dict(annotations.get("vidya_callback") or {})
+            existing_campaign_id = callback_state.get("campaign_id")
+            if existing_campaign_id:
+                return int(existing_campaign_id), False
+
+            workflow = await session.scalar(
+                select(WorkflowModel).where(
+                    WorkflowModel.id == run.workflow_id,
+                    WorkflowModel.organization_id == organization_id,
+                )
+            )
+            if workflow is None:
+                raise ValueError("Parent workflow was not found in this organization")
+
+            created_by = workflow.user_id
+            if created_by is None:
+                created_by = await session.scalar(
+                    select(organization_users_association.c.user_id)
+                    .where(
+                        organization_users_association.c.organization_id
+                        == organization_id
+                    )
+                    .order_by(organization_users_association.c.user_id)
+                    .limit(1)
+                )
+            if created_by is None:
+                raise ValueError(
+                    "No organization user is available to own the callback"
+                )
+
+            pinned_definition_id = run.definition_id
+            if pinned_definition_id is not None:
+                source_version_status = await session.scalar(
+                    select(WorkflowDefinitionModel.status).where(
+                        WorkflowDefinitionModel.id == pinned_definition_id,
+                        WorkflowDefinitionModel.workflow_id == workflow.id,
+                    )
+                )
+                if source_version_status not in {"published", "archived"}:
+                    pinned_definition_id = workflow.released_definition_id
+            split = {
+                "seed": "",
+                "revision": 0,
+                "variants": [
+                    {
+                        "id": f"{run.workflow_id}:{pinned_definition_id or 'latest'}",
+                        "workflow_id": run.workflow_id,
+                        "workflow_definition_id": pinned_definition_id,
+                        "weight": 100,
+                    }
+                ],
+            }
+            original_context = run.initial_context or {}
+            campaign = CampaignModel(
+                name=f"Vidya callback for call {run.id}",
+                organization_id=organization_id,
+                workflow_id=run.workflow_id,
+                created_by=created_by,
+                telephony_configuration_id=original_context.get(
+                    "telephony_configuration_id"
+                ),
+                source_type="csv",
+                source_id=f"vidya-parent-callback-{run.id}",
+                state="created",
+                total_rows=1,
+                source_sync_status="completed",
+                retry_config={
+                    "enabled": False,
+                    "max_retries": 0,
+                    "retry_on_busy": False,
+                    "retry_on_no_answer": False,
+                    "retry_on_voicemail": False,
+                    "retry_delay_seconds": 120,
+                },
+                rate_limit_per_second=1,
+                orchestrator_metadata={
+                    "is_parent_callback": True,
+                    "callback_for_run_id": run.id,
+                    "traffic_split": split,
+                    "max_concurrency": 1,
+                },
+            )
+            session.add(campaign)
+            await session.flush()
+
+            session.add(
+                QueuedRunModel(
+                    campaign_id=campaign.id,
+                    source_uuid=f"vidya-parent-callback-{run.id}",
+                    context_variables={
+                        **context_variables,
+                        "phone_number": phone_number.strip(),
+                        "callback_parent_run_id": run.id,
+                    },
+                    state="queued",
+                    scheduled_for=scheduled_for,
+                )
+            )
+
+            annotations["vidya_callback"] = {
+                "status": "scheduled",
+                "scheduled_for": scheduled_for.isoformat(),
+                "timezone": timezone,
+                "calendar_event_id": calendar_event_id,
+                "calendar_event_url": calendar_event_url,
+                "campaign_id": campaign.id,
+            }
+            run.annotations = annotations
+            # Keep the scalar before commit expires ORM attributes. Accessing
+            # campaign.id after commit can trigger an async lazy refresh here,
+            # raising MissingGreenlet after the campaign is already persisted
+            # and preventing the caller from starting/enqueuing it.
+            campaign_id = campaign.id
+            await session.commit()
+            return campaign_id, True
+
     async def update_campaign_settings(
         self,
         campaign_id: int,
@@ -1190,6 +1346,37 @@ class CampaignClient(BaseDBClient):
             except Exception as e:
                 await session.rollback()
                 raise e
+
+    async def defer_queued_campaign_runs_until(
+        self,
+        campaign_id: int,
+        organization_id: int,
+        scheduled_for: datetime,
+    ) -> int:
+        """Keep remaining contacts at least this far after the last call start."""
+        owned_campaign = select(CampaignModel.id).where(
+            CampaignModel.id == campaign_id,
+            CampaignModel.organization_id == organization_id,
+        )
+        async with self.async_session() as session:
+            result = await session.execute(
+                update(QueuedRunModel)
+                .where(
+                    QueuedRunModel.campaign_id.in_(owned_campaign),
+                    QueuedRunModel.state == "queued",
+                    or_(
+                        QueuedRunModel.scheduled_for.is_(None),
+                        QueuedRunModel.scheduled_for < scheduled_for,
+                    ),
+                )
+                .values(scheduled_for=scheduled_for)
+            )
+            try:
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
+            return result.rowcount or 0
 
     async def update_queued_run(self, queued_run_id: int, **kwargs) -> QueuedRunModel:
         """Update queued run"""

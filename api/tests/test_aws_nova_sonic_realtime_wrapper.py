@@ -357,7 +357,7 @@ async def test_initial_greeting_waits_for_audio_input_to_start():
     service._send_text_event = AsyncMock()
 
     await service.process_frame(
-        TTSSpeakFrame("Welcome to Dograh", append_to_context=True),
+        TTSSpeakFrame("Welcome to Fcoused", append_to_context=True),
         FrameDirection.DOWNSTREAM,
     )
 

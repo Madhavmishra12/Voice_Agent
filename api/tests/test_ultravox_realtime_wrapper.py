@@ -334,12 +334,12 @@ def test_build_one_shot_params_uses_explicit_greeting_text():
     service = _make_service()
 
     params = service._build_one_shot_params(
-        greeting_text="Welcome to Dograh",
+        greeting_text="Welcome to Fcoused",
         agent_speaks_first=True,
     )
 
     assert params.extra["firstSpeakerSettings"] == {
-        "agent": {"text": "Welcome to Dograh"}
+        "agent": {"text": "Welcome to Fcoused"}
     }
 
 

@@ -1,7 +1,8 @@
+import asyncio
 from copy import deepcopy
-from typing import Any, List, Optional
+from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from loguru import logger
 from pydantic import BaseModel, Field, ValidationError
 
@@ -23,6 +24,11 @@ from api.schemas.call_events import CallEventsConnectionResult, CallEventsSettin
 from api.schemas.organization_preferences import (
     OrganizationPreferences,
     OrganizationPreferencesResponse,
+)
+from api.schemas.organization_setup_onboarding import (
+    OrganizationSetupOnboardingComplete,
+    OrganizationSetupOnboardingState,
+    OrganizationSetupOnboardingUpdate,
 )
 from api.schemas.telephony_config import (
     TelephonyConfigRequest,
@@ -50,6 +56,11 @@ from api.services.auth.depends import (
     get_user_with_selected_organization,
 )
 from api.services.configuration.masking import is_mask_of, mask_key
+from api.services.documents.text_extraction import (
+    MAX_DOCUMENT_BYTES,
+    DocumentTextError,
+    extract_document_text,
+)
 from api.services.observability.call_events.configuration import (
     check_connection,
     resolve_settings,
@@ -62,6 +73,11 @@ from api.services.organization_preferences import (
     external_pbx_integrations_enabled,
     get_organization_preferences_response,
     update_organization_preferences,
+)
+from api.services.organization_setup_onboarding import (
+    complete_setup_onboarding,
+    get_setup_onboarding_state,
+    update_setup_onboarding_state,
 )
 from api.services.pipecat.tracing_config import normalize_langfuse_host
 from api.services.posthog_client import capture_event
@@ -95,7 +111,7 @@ from api.utils.telephony_address import normalize_telephony_address
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
 
-def _sensitive_fields(provider_name: str) -> List[str]:
+def _sensitive_fields(provider_name: str) -> list[str]:
     """Field names that should be masked when displaying stored config.
 
     Sourced from ProviderUIField.sensitive in the registry — the same source
@@ -146,11 +162,11 @@ class TelephonyProviderUIField(BaseModel):
     type: str
     required: bool
     sensitive: bool
-    description: Optional[str] = None
-    placeholder: Optional[str] = None
-    options: Optional[List[TelephonyProviderUIOption]] = None
-    visible_when: Optional[TelephonyProviderUICondition] = None
-    section: Optional[str] = None
+    description: str | None = None
+    placeholder: str | None = None
+    options: list[TelephonyProviderUIOption] | None = None
+    visible_when: TelephonyProviderUICondition | None = None
+    section: str | None = None
 
 
 class TelephonyProviderMetadata(BaseModel):
@@ -165,14 +181,14 @@ class TelephonyProviderMetadata(BaseModel):
     # False for an inbound-only channel: the form then offers no outbound
     # default, again without the UI naming the provider.
     supports_outbound: bool = True
-    fields: List[TelephonyProviderUIField]
-    docs_url: Optional[str] = None
+    fields: list[TelephonyProviderUIField]
+    docs_url: str | None = None
 
 
 class TelephonyProvidersMetadataResponse(BaseModel):
     """List of UI form definitions used by the telephony-config screen."""
 
-    providers: List[TelephonyProviderMetadata]
+    providers: list[TelephonyProviderMetadata]
 
 
 class TelephonyConfigWarningsResponse(BaseModel):
@@ -198,8 +214,75 @@ class ModelConfigurationMetricPrice(BaseModel):
 
 @router.get("/context", response_model=OrganizationContextResponse)
 async def get_current_organization_context(user: UserModel = Depends(get_user)):
-    """Return organization-scoped configuration signals owned by Dograh."""
+    """Return organization-scoped configuration signals owned by Fcoused."""
     return await get_organization_context(user)
+
+
+@router.get("/setup-onboarding", response_model=OrganizationSetupOnboardingState)
+async def get_organization_setup_onboarding(
+    user: UserModel = Depends(get_user_with_selected_organization),
+):
+    return await get_setup_onboarding_state(user.selected_organization_id)
+
+
+@router.put("/setup-onboarding", response_model=OrganizationSetupOnboardingState)
+async def save_organization_setup_onboarding(
+    request: OrganizationSetupOnboardingUpdate,
+    user: UserModel = Depends(get_user_with_selected_organization),
+):
+    return await update_setup_onboarding_state(user.selected_organization_id, request)
+
+
+@router.post(
+    "/setup-onboarding/complete",
+    response_model=OrganizationSetupOnboardingComplete,
+)
+async def finish_organization_setup_onboarding(
+    user: UserModel = Depends(get_user_with_selected_organization),
+):
+    return OrganizationSetupOnboardingComplete(
+        completed_at=(
+            await complete_setup_onboarding(user.selected_organization_id)
+        ).completed_at
+    )
+
+
+class ScriptTextResponse(BaseModel):
+    file_name: str
+    text: str
+    truncated: bool
+
+
+SCRIPT_TEXT_LIMIT = 20000
+
+
+@router.post("/setup-onboarding/script-text", response_model=ScriptTextResponse)
+async def extract_setup_script_text(
+    file: UploadFile = File(...),
+    user: UserModel = Depends(get_user_with_selected_organization),
+):
+    """Read the text of an uploaded call script (PDF, DOCX, TXT or MD).
+
+    Nothing is stored: the text is returned for the user to review and save
+    with the onboarding answers.
+    """
+    data = await file.read(MAX_DOCUMENT_BYTES + 1)
+    file_name = (file.filename or "script").rsplit("/", 1)[-1][:200]
+    try:
+        text = await asyncio.to_thread(extract_document_text, file_name, data)
+    except DocumentTextError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.warning(f"Could not read script file {file_name!r}: {exc!r}")
+        raise HTTPException(
+            status_code=422,
+            detail="This file could not be read. Try saving it again, or paste the script.",
+        ) from exc
+    return ScriptTextResponse(
+        file_name=file_name,
+        text=text[:SCRIPT_TEXT_LIMIT],
+        truncated=len(text) > SCRIPT_TEXT_LIMIT,
+    )
 
 
 @router.get(
@@ -301,7 +384,7 @@ async def get_telephony_config_warnings(user: UserModel = Depends(get_user)):
 class DispositionCodesResponse(BaseModel):
     """Disposition codes selectable in org-wide run filters."""
 
-    codes: List[str] = Field(
+    codes: list[str] = Field(
         description=(
             "Every code that can appear in `gathered_context."
             "mapped_call_disposition`: the platform's built-in dispositions "
@@ -309,10 +392,10 @@ class DispositionCodesResponse(BaseModel):
             "produced."
         )
     )
-    end_task_reason_codes: List[str] = Field(
+    end_task_reason_codes: list[str] = Field(
         description="Disposition codes defined by Pipecat's EndTaskReason enum."
     )
-    system_codes: List[str] = Field(
+    system_codes: list[str] = Field(
         description=(
             "Only the platform's built-in dispositions, without the custom "
             "codes this organization's runs have produced. This is the set a "
@@ -491,7 +574,7 @@ async def _run_preprocess_hook(
 
 
 def _phone_number_to_response(
-    row, inbound_workflow_name: Optional[str] = None
+    row, inbound_workflow_name: str | None = None
 ) -> PhoneNumberResponse:
     response = PhoneNumberResponse.model_validate(row)
     response.inbound_workflow_name = inbound_workflow_name
@@ -606,7 +689,7 @@ async def list_telephony_configurations(user: UserModel = Depends(get_user)):
         raise HTTPException(status_code=400, detail="No organization selected")
 
     rows = await db_client.list_telephony_configurations(user.selected_organization_id)
-    items: List[TelephonyConfigurationListItem] = []
+    items: list[TelephonyConfigurationListItem] = []
     for row in rows:
         numbers = await db_client.list_phone_numbers_for_config(row.id)
         active = [n for n in numbers if n.is_active]
@@ -956,7 +1039,7 @@ def _require_trunk_support(provider: str):
         raise HTTPException(
             status_code=400,
             detail=(
-                f"Dograh does not model trunks on {provider} configurations — "
+                f"Fcoused does not model trunks on {provider} configurations — "
                 f"calls route through the provider account itself. Numbers on "
                 f"this configuration need no trunk."
             ),
@@ -1589,7 +1672,7 @@ class TimeSlotResponse(BaseModel):
 class ScheduleConfigResponse(BaseModel):
     enabled: bool
     timezone: str
-    slots: List[TimeSlotResponse]
+    slots: list[TimeSlotResponse]
 
 
 class CircuitBreakerConfigResponse(BaseModel):
@@ -1600,18 +1683,19 @@ class CircuitBreakerConfigResponse(BaseModel):
 
 
 class LastCampaignSettingsResponse(BaseModel):
-    retry_config: Optional[RetryConfigResponse] = None
-    max_concurrency: Optional[int] = None
+    retry_config: RetryConfigResponse | None = None
+    max_concurrency: int | None = None
     rate_limit_per_second: int = 1
-    schedule_config: Optional[ScheduleConfigResponse] = None
-    circuit_breaker: Optional[CircuitBreakerConfigResponse] = None
+    call_interval_minutes: int | None = None
+    schedule_config: ScheduleConfigResponse | None = None
+    circuit_breaker: CircuitBreakerConfigResponse | None = None
 
 
 class CampaignDefaultsResponse(BaseModel):
     concurrent_call_limit: int
     from_numbers_count: int
     default_retry_config: RetryConfigResponse
-    last_campaign_settings: Optional[LastCampaignSettingsResponse] = None
+    last_campaign_settings: LastCampaignSettingsResponse | None = None
 
 
 @router.get("/campaign-defaults", response_model=CampaignDefaultsResponse)
@@ -1664,10 +1748,14 @@ async def get_campaign_defaults(user: UserModel = Depends(get_user)):
                 retry = RetryConfigResponse(**last_campaign.retry_config)
 
             max_conc = None
+            call_interval = None
             sched = None
             cb = CircuitBreakerConfigResponse()
             if last_campaign.orchestrator_metadata:
                 max_conc = last_campaign.orchestrator_metadata.get("max_concurrency")
+                call_interval = last_campaign.orchestrator_metadata.get(
+                    "call_interval_minutes"
+                )
                 sc = last_campaign.orchestrator_metadata.get("schedule_config")
                 if sc:
                     sched = ScheduleConfigResponse(
@@ -1687,6 +1775,7 @@ async def get_campaign_defaults(user: UserModel = Depends(get_user)):
                 retry_config=retry,
                 max_concurrency=max_conc,
                 rate_limit_per_second=last_campaign.rate_limit_per_second,
+                call_interval_minutes=call_interval,
                 schedule_config=sched,
                 circuit_breaker=cb,
             )

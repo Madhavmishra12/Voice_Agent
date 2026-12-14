@@ -1417,6 +1417,7 @@ export type WorkflowSettingsSectionsProps = WorkflowSettingsState & {
     workflowId: number;
     workflowName: string;
     workflowUuid?: string | null;
+    onSavingChange?: (saving: boolean) => void;
     /** Section ids to leave out. */
     hide?: string[];
 };
@@ -1425,6 +1426,7 @@ export function WorkflowSettingsSections({
     workflowId,
     workflowName,
     workflowUuid,
+    onSavingChange,
     hide = [],
     workflowConfigurations,
     defaultCallDispositions,
@@ -1496,6 +1498,7 @@ export function WorkflowSettingsSections({
                                     workflowConfigurations={resolved}
                                     workflowName={workflowName}
                                     onSave={saveWorkflowConfigurations}
+                                    onSavingChange={onSavingChange}
                                 />
                             )}
 
@@ -1562,7 +1565,7 @@ export function WorkflowSettingsSections({
                             >
                                 {item.label}
                                 {dirtySections.has(item.id) && (
-                                    <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                                    <span className="h-1.5 w-1.5 rounded-full bg-warning" />
                                 )}
                             </a>
                         ))}

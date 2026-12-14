@@ -93,10 +93,10 @@ export function EditVersionMetadataPopover({ workflowId, version, onUpdated }: E
                         onDescriptionChange={setDescription}
                         disabled={saving}
                     />
-                    {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+                    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                     <div className="flex justify-end gap-2">
                         <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={() => handleOpenChange(false)}>Cancel</Button>
-                        <Button type="submit" size="sm" disabled={saving} className="bg-[#ea580b] text-white hover:bg-[#c2410c]">
+                        <Button type="submit" size="sm" disabled={saving}>
                             {saving && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
                             {saving ? "Saving…" : "Save changes"}
                         </Button>

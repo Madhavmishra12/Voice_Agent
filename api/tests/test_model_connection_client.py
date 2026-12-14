@@ -23,7 +23,7 @@ async def create_org(client):
 async def create_connection(client, org, key="original"):
     return await client.create_provider_connection(
         org,
-        name="Dograh",
+        name="Fcoused",
         provider="dograh",
         credentials={"api_key": key},
         connection_settings={},

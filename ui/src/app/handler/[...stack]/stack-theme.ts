@@ -1,7 +1,5 @@
-// Dark token overrides for the embedded Stack Auth form so it blends into the
-// auth card surface (zinc-900 background, zinc-100 foreground, the warm CTA
-// accent on the primary button, zinc-800 borders/inputs). Stack's theme parser
-// does not accept OKLCH strings, so keep these values in hex.
+// Fcoused charcoal, gold, and teal tokens for the embedded Stack Auth form.
+// Stack's theme parser does not accept OKLCH strings, so keep these in hex.
 
 import type { StackTheme } from "@stackframe/stack";
 import type { ComponentProps } from "react";
@@ -10,25 +8,25 @@ type ThemeConfig = NonNullable<ComponentProps<typeof StackTheme>["theme"]>;
 
 export const stackAuthDarkTheme: ThemeConfig = {
   dark: {
-    background: "#27272a",
-    foreground: "#fafafa",
-    card: "#27272a",
-    cardForeground: "#fafafa",
-    popover: "#27272a",
-    popoverForeground: "#fafafa",
-    primary: "#fbbf24",
-    primaryForeground: "#422006",
-    secondary: "#3f3f46",
-    secondaryForeground: "#fafafa",
-    muted: "#3f3f46",
-    mutedForeground: "#a1a1aa",
-    accent: "#3f3f46",
-    accentForeground: "#fafafa",
-    destructive: "#ef4444",
-    destructiveForeground: "#fafafa",
-    border: "#3f3f46",
-    input: "#3f3f46",
-    ring: "#fbbf24",
+    background: "#10131b",
+    foreground: "#f3f5fa",
+    card: "#171b26",
+    cardForeground: "#f3f5fa",
+    popover: "#171b26",
+    popoverForeground: "#f3f5fa",
+    primary: "#d6a84f",
+    primaryForeground: "#17130b",
+    secondary: "#1d2330",
+    secondaryForeground: "#b1b9c7",
+    muted: "#1d2330",
+    mutedForeground: "#858e9f",
+    accent: "#302719",
+    accentForeground: "#f0d28a",
+    destructive: "#f87171",
+    destructiveForeground: "#17130b",
+    border: "#2b3241",
+    input: "#1d2330",
+    ring: "#f0d28a",
   },
-  radius: "0.625rem",
+  radius: "1rem",
 };

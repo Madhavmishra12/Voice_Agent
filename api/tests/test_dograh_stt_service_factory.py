@@ -87,14 +87,14 @@ def test_create_dograh_supported_language_uses_flux_service_with_hint(language, 
         ) as flux_service,
         patch("api.services.pipecat.service_factory.DograhSTTService") as stt_service,
     ):
-        create_stt_service(user_config, _audio_config(), keyterms=["Dograh"])
+        create_stt_service(user_config, _audio_config(), keyterms=["Fcoused"])
 
     flux_service.assert_called_once()
     stt_service.assert_not_called()
     kwargs = flux_service.call_args.kwargs
     assert kwargs["settings"].model == "flux-general-multi"
     assert kwargs["settings"].language_hints == [hint]
-    assert kwargs["settings"].keyterm == ["Dograh"]
+    assert kwargs["settings"].keyterm == ["Fcoused"]
 
 
 @pytest.mark.parametrize(
@@ -137,7 +137,7 @@ def test_create_dograh_unsupported_language_falls_back_to_standard_stt_service(
         create_stt_service(
             user_config,
             _audio_config(),
-            keyterms=["Dograh"],
+            keyterms=["Fcoused"],
             correlation_id="corr-123",
         )
 
@@ -147,4 +147,4 @@ def test_create_dograh_unsupported_language_falls_back_to_standard_stt_service(
     assert kwargs["correlation_id"] == "corr-123"
     assert kwargs["settings"].model == "default"
     assert kwargs["settings"].language == language
-    assert kwargs["keyterms"] == ["Dograh"]
+    assert kwargs["keyterms"] == ["Fcoused"]

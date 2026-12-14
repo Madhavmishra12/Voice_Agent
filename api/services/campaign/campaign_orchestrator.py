@@ -243,7 +243,7 @@ class CampaignOrchestrator:
         current_time = now.strftime("%H:%M")
 
         for slot in slots:
-            if slot.get("day_of_week") == current_day:
+            if slot.get("day_of_week") in (-1, current_day):
                 start = slot.get("start_time", "")
                 end = slot.get("end_time", "")
                 if start <= current_time < end:

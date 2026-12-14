@@ -298,7 +298,7 @@ def get_ice_servers(user_id: Optional[str] = None) -> List[RTCIceServer]:
             )
         )
         logger.warning(
-            f"TURN server configured with static credentials (consider using TURN_SECRET for time-limited auth)"
+            "TURN server configured with static credentials (consider using TURN_SECRET for time-limited auth)"
         )
 
     return servers
@@ -547,7 +547,7 @@ class SignalingManager:
         set_current_run_id(workflow_run_id)
         set_current_org_id(organization_id)
 
-        # Check Dograh quota before initiating the call (apply per-workflow
+        # Check Fcoused quota before initiating the call (apply per-workflow
         # model_overrides so we evaluate the keys this workflow will use).
         quota_result = await authorize_workflow_run_start(
             workflow_id=workflow_id,
@@ -936,16 +936,42 @@ async def public_signaling_websocket(
         await websocket.close(code=1008, reason="Invalid user")
         return
 
-    # Handle the WebSocket connection using the existing signaling manager
-    await signaling_manager.handle_websocket(
-        websocket,
-        embed_token.workflow_id,
-        embed_session.workflow_run_id,
-        user,
-        embed_token.organization_id,
-        enforce_call_concurrency=True,
-        call_concurrency_source="public_embed",
-        # Embed context was already sanitized and persisted during /init.
-        # Never let the signaling payload overwrite server-owned run context.
-        allow_client_context_vars=False,
+    # Session expiry must terminate an already-open WebSocket too. Checking the
+    # timestamp only at handshake lets a client keep a pipeline alive forever
+    # after its token has expired. Closing the socket triggers the manager's
+    # normal peer-connection cleanup and therefore stops the audio pipeline.
+    expiry_task = asyncio.create_task(
+        close_public_signaling_at_expiry(websocket, embed_session.expires_at)
     )
+    try:
+        # Handle the WebSocket connection using the existing signaling manager.
+        await signaling_manager.handle_websocket(
+            websocket,
+            embed_token.workflow_id,
+            embed_session.workflow_run_id,
+            user,
+            embed_token.organization_id,
+            enforce_call_concurrency=True,
+            call_concurrency_source="public_embed",
+            # Embed context was already sanitized and persisted during /init.
+            # Never let the signaling payload overwrite server-owned run context.
+            allow_client_context_vars=False,
+        )
+    finally:
+        expiry_task.cancel()
+        try:
+            await expiry_task
+        except asyncio.CancelledError:
+            pass
+
+
+async def close_public_signaling_at_expiry(
+    websocket: WebSocket, expires_at: datetime | None
+) -> None:
+    """Close an accepted public signaling socket when its backing token expires."""
+    if not expires_at:
+        return
+    remaining = max(0.0, (expires_at - datetime.now(UTC)).total_seconds())
+    await asyncio.sleep(remaining)
+    if websocket.application_state == WebSocketState.CONNECTED:
+        await websocket.close(code=1008, reason="Session expired")

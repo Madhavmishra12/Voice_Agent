@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
     createWorkflowApiV1WorkflowCreateDefinitionPost,
     createWorkflowFromTemplateApiV1WorkflowCreateTemplatePost,
+    getOrganizationSetupOnboardingApiV1OrganizationsSetupOnboardingGet,
     updateWorkflowApiV1WorkflowWorkflowIdPut,
 } from '@/client/sdk.gen';
 import { PageShell } from '@/components/layout/PageShell';
@@ -23,13 +24,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/lib/auth';
 import { detailFromError } from '@/lib/apiError';
+import { useAuth } from '@/lib/auth';
 import logger from '@/lib/logger';
 
-const GROWQR_AGENT_CONTEXT = `GrowQR is an AI-powered career growth platform for students, job seekers, working professionals, career switchers, freelancers, and others looking to grow their careers. It brings specialized AI agents and personalized workflows together to help people build skills, strengthen their professional profiles, prepare resumes and interviews, practice workplace scenarios, and discover opportunities. The platform also offers human expert guidance. RQ means Readiness Quotient: a view of a person's skills, profile, experience, and career readiness. Relevant agents include resume support, interview practice, roleplay, skill training, brand building, and opportunity discovery. The public website currently says plans are coming soon and invites people to join the waitlist. Do not promise employment, guaranteed outcomes, or unavailable features; if a detail is uncertain, say so and direct the caller to growqr.ai or support@growqr.ai.`;
+const FCOUSED_AGENT_CONTEXT = `Fcoused provides a platform for creating and deploying conversational voice agents. Teams can design workflows, connect telephony, and test voice agents. Only describe features and policies available in the current workflow or confirmed by the caller. Do not promise specific plans, integrations, or outcomes without confirmation. For account or platform support, direct callers to fcoused.com.`;
 
-const DEFAULT_ACTIVITY_DESCRIPTION = `You are a warm, helpful GrowQR career growth assistant. Ask what the caller wants to achieve in their career, listen for their needs, and explain how GrowQR may help. Suggest relevant areas such as resume improvement, LinkedIn and professional branding, interview practice, roleplay, skill development, or finding opportunities. Keep the conversation natural and concise. For outbound calls, ask whether it is a good time to speak and respect a request to end the call.`;
+const DEFAULT_ACTIVITY_DESCRIPTION = `You are a warm, helpful Fcoused assistant. Ask what the caller needs, listen carefully, and provide concise help grounded in the current workflow. Do not claim features, plans, or outcomes that are not confirmed. For outbound calls, ask whether it is a good time to speak and respect a request to end the call.`;
 
 export default function CreateWorkflowPage() {
     const router = useRouter();
@@ -41,16 +42,76 @@ export default function CreateWorkflowPage() {
     const [usedStarterFallback, setUsedStarterFallback] = useState(false);
 
     const [callType, setCallType] = useState<'inbound' | 'outbound'>('inbound');
-    const [useCase, setUseCase] = useState('GrowQR Career Growth Assistant');
-    const [openingLine, setOpeningLine] = useState('Hi, thanks for contacting GrowQR. What career goal would you like help with today?');
+    const [useCase, setUseCase] = useState('Fcoused Assistant');
+    const [openingLine, setOpeningLine] = useState('Hi, thanks for contacting Fcoused. How can I help you today?');
     const [activityDescription, setActivityDescription] = useState(DEFAULT_ACTIVITY_DESCRIPTION);
+    const onboardingPrefillLoaded = useRef(false);
+
+    useEffect(() => {
+        if (!user || onboardingPrefillLoaded.current || typeof window === 'undefined') return;
+        const fromOnboarding = new URLSearchParams(window.location.search).get('onboarding') === '1';
+        if (!fromOnboarding) return;
+        onboardingPrefillLoaded.current = true;
+
+        void (async () => {
+            try {
+                const token = await getAccessToken();
+                const response = await getOrganizationSetupOnboardingApiV1OrganizationsSetupOnboardingGet({
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (response.error || !response.data) return;
+                const setup = response.data.answers ?? {};
+                const workspace = setup['1'] ?? {};
+                const useCaseAnswer = setup['2'] ?? {};
+                const goalsAnswer = setup['3'] ?? {};
+                const agent = setup['6'] ?? {};
+                const data = setup['7'] ?? {};
+                const value = typeof useCaseAnswer.use_case === 'string' ? useCaseAnswer.use_case : 'other';
+                const useCaseTitle: Record<string, string> = {
+                    recruiting: 'Hiring & recruiting',
+                    sales: 'Sales follow-up',
+                    support: 'Customer support',
+                    education: 'Education',
+                    healthcare: 'Healthcare',
+                    other: 'Voice assistant',
+                };
+                const goals = Array.isArray(goalsAnswer.goals)
+                    ? goalsAnswer.goals.filter((goal): goal is string => typeof goal === 'string')
+                    : [];
+                const notes = typeof goalsAnswer.notes === 'string' ? goalsAnswer.notes : '';
+                const instructions = typeof agent.instructions === 'string' ? agent.instructions : '';
+                const knowledge = typeof data.knowledge_summary === 'string' ? data.knowledge_summary : '';
+                const name = typeof workspace.business_name === 'string' ? workspace.business_name : '';
+                const timezone = typeof workspace.timezone === 'string' ? workspace.timezone : '';
+                const opening = typeof agent.opening_line === 'string' ? agent.opening_line : '';
+                const outbound = value === 'recruiting' || value === 'sales';
+
+                setCallType(outbound ? 'outbound' : 'inbound');
+                setUseCase(name ? `${name} ${useCaseTitle[value] ?? 'Voice assistant'}` : (useCaseTitle[value] ?? 'Voice assistant'));
+                setOpeningLine(opening || (outbound
+                    ? "Hi, I'm calling from Fcoused. Is now a good time to talk?"
+                    : 'Hi, thanks for contacting Fcoused. How can I help you today?'));
+                setActivityDescription([
+                    `Use case: ${useCaseTitle[value] ?? 'Voice assistant'}.`,
+                    name ? `Organization: ${name}.` : '',
+                    timezone ? `Organization time zone: ${timezone}.` : '',
+                    goals.length ? `Agent goals: ${goals.join('; ')}.` : '',
+                    notes ? `Additional goals: ${notes}` : '',
+                    knowledge ? `Business context: ${knowledge}` : '',
+                    instructions,
+                ].filter(Boolean).join('\n\n'));
+            } catch (error) {
+                logger.warn(`Could not prefill agent setup from onboarding: ${detailFromError(error)}`);
+            }
+        })();
+    }, [getAccessToken, user]);
 
     const handleCallTypeChange = (value: string) => {
         const nextCallType = value as 'inbound' | 'outbound';
         setCallType(nextCallType);
         setOpeningLine(nextCallType === 'outbound'
-            ? "Hi, I'm calling from GrowQR, the career growth platform. Is now a good time to talk about your career goals?"
-            : 'Hi, thanks for contacting GrowQR. What career goal would you like help with today?');
+            ? "Hi, I'm calling from Fcoused. Is now a good time to talk?"
+            : 'Hi, thanks for contacting Fcoused. How can I help you today?');
     };
 
     const handleCreateWorkflow = async () => {
@@ -70,7 +131,7 @@ export default function CreateWorkflowPage() {
         const completeInstructions = [
             openingLine.trim() ? `Opening line: ${openingLine.trim()}` : '',
             activityDescription.trim(),
-            `Grounded GrowQR platform context: ${GROWQR_AGENT_CONTEXT}`,
+            `Grounded Fcoused platform context: ${FCOUSED_AGENT_CONTEXT}`,
         ].filter(Boolean).join('\n\n');
 
         try {
@@ -124,7 +185,7 @@ export default function CreateWorkflowPage() {
                             if (/invalid or expired token|invalid authorization token|authorization header required/i.test(saveErrorMessage)) {
                                 throw new Error(saveErrorMessage);
                             }
-                            logger.warn(`Created GrowQR agent, but could not save the exact opening line: ${saveErrorMessage}`);
+                            logger.warn(`Created Fcoused agent, but could not save the exact opening line: ${saveErrorMessage}`);
                         }
                     }
                 }
@@ -178,7 +239,7 @@ export default function CreateWorkflowPage() {
                 }
                 createdId = starterResponse.data.id;
                 setUsedStarterFallback(true);
-                logger.warn(`GrowQR AI template service unavailable; created a starter workflow instead: ${detailFromError(templateError, 'No template response')}`);
+                logger.warn(`Fcoused AI template service unavailable; created a starter workflow instead: ${detailFromError(templateError, 'No template response')}`);
             }
 
             setWorkflowId(String(createdId));
@@ -283,14 +344,14 @@ export default function CreateWorkflowPage() {
                         </div>
 
                         <div className="space-y-2 rounded-lg border bg-muted/30 p-4">
-                            <p className="text-sm font-medium">GrowQR facts included for the agent</p>
+                            <p className="text-sm font-medium">Fcoused facts included for the agent</p>
                             <p className="text-sm leading-relaxed text-muted-foreground">
                                 Career growth platform for skills, professional profiles, resumes, interviews, roleplay, and opportunity discovery. RQ means Readiness Quotient. Plans are currently listed as coming soon. The agent is instructed not to promise jobs or guaranteed results.
                             </p>
                         </div>
 
                         {error && (
-                            <p className="text-sm text-red-500">{error}</p>
+                            <p className="text-sm text-destructive">{error}</p>
                         )}
 
                         <div className="pt-4">
@@ -335,7 +396,7 @@ export default function CreateWorkflowPage() {
                 <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="h-5 w-5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             Workflow Created Successfully!
@@ -344,8 +405,8 @@ export default function CreateWorkflowPage() {
                             <div className="mt-4 space-y-3">
                                 <p>
                                     {usedStarterFallback
-                                        ? 'Your GrowQR call agent and its opening line have been created. You can add more conversation steps and tools in the editor.'
-                                        : 'Your GrowQR voice agent has been created with the conversation instructions you provided.'}
+                                        ? 'Your Fcoused call agent and its opening line have been created. You can add more conversation steps and tools in the editor.'
+                                        : 'Your Fcoused voice agent has been created with the conversation instructions you provided.'}
                                 </p>
                                 <p>
                                     You can review and adjust the agent prompt, greeting, voice, and call setup in the editor.

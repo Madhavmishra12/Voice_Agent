@@ -30,8 +30,10 @@ class CampaignRunnerService:
 
         # Redial campaigns have queued_runs pre-seeded from the parent campaign,
         # so skip source sync and transition straight to 'running'.
+        campaign_metadata = campaign.orchestrator_metadata or {}
         is_redial = bool(
-            (campaign.orchestrator_metadata or {}).get("parent_campaign_id")
+            campaign_metadata.get("parent_campaign_id")
+            or campaign_metadata.get("is_parent_callback")
         )
         if is_redial:
             now = datetime.now(UTC)

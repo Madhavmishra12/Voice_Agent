@@ -217,24 +217,20 @@ export function EventBanner() {
   );
 }
 
-// GrowQR alone, or [GrowQR] × [partner] when the event has one. Shown from xl
+// Fcoused alone, or [Fcoused] × [partner] when the event has one. Shown from xl
 // only, which is the narrowest width where the lockup and the subtitle both
 // fit: measured at 1024 the row has ~110px of slack, the subtitle needs ~250px
 // and the lockup costs ~236px, so one of them has to go and the event's date
 // beats the co-brand. Below 768 the lockup would have eaten into the title
 // itself.
 //
-// GrowQR sits in a 20px box and the partner in a 13.6px one. Partner wordmarks
-// tend to run wider and heavier than the GrowQR mark, so equal boxes let the
+// Fcoused sits in a 20px box and the partner in a 13.6px one. Partner wordmarks
+// tend to run wider and heavier than the Fcoused mark, so equal boxes let the
 // guest outweigh the host; if a future partner's art is light or narrow, raise
 // that number here.
 //
-// BrandLogo swaps the GrowQR wordmark by theme on its own. Partner artwork is
-// white on transparent (see the config's `logo` note), which is right for the
-// dark theme but invisible on the light one, so `brightness-0` flattens it to
-// black there and `dark:brightness-100` hands the original back. No `invert`:
-// on white-on-transparent art it is a no-op in dark and, combined with
-// brightness-0, a white slab in light.
+// The dashboard has a locked dark theme, so render both Fcoused and partner
+// marks in white against the dark banner surface.
 function Lockup({ partner }: { partner?: EventBannerEvent["partner"] }) {
   return (
     <>

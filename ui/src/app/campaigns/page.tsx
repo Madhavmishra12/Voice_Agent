@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { getCampaignsApiV1CampaignGet } from '@/client/sdk.gen';
 import type { CampaignsResponse } from '@/client/types.gen';
+import { CampaignsSwitcher } from '@/components/channel-campaigns/CampaignsSwitcher';
 import { PageLayout, PageSection } from '@/components/layout/PageLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -93,7 +94,8 @@ export default function CampaignsPage() {
     };
 
     return (
-        <PageLayout title="Campaigns" description="Manage your bulk workflow execution campaigns">
+        <PageLayout title="Campaigns" description="Reach leads by voice, WhatsApp, email, SMS, Facebook, Instagram and X.">
+            <CampaignsSwitcher active="voice" />
             <PageSection title="All Campaigns" description="View and manage your campaigns"
                 actions={<Button onClick={handleCreateCampaign}><Plus className="h-4 w-4" />Create Campaign</Button>}>
 

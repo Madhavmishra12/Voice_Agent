@@ -279,8 +279,10 @@ SARVAM_LANGUAGES = (
     "ta-IN",
     "te-IN",
 )
-SARVAM_STT_MODELS = ("saarika:v2.5", "saaras:v3")
-# saarika:v2.5 language codes (unknown = auto-detect)
+# Keep these models in sync with pipecat.services.sarvam.stt.MODEL_CONFIGS.
+# The runtime's streaming service no longer accepts saarika:v2.5.
+SARVAM_STT_MODELS = ("saaras:v3", "saaras:v4")
+# Shared language codes (unknown = auto-detect)
 SARVAM_STT_LANGUAGES_V25 = (
     "unknown",
     "hi-IN",
@@ -295,7 +297,8 @@ SARVAM_STT_LANGUAGES_V25 = (
     "te-IN",
     "en-IN",
 )
-# saaras:v3 adds these regional languages on top of the v2.5 set. Full list: https://docs.sarvam.ai/api-reference-docs/speech-to-text/transcribe
+# saaras:v3 and saaras:v4 support these language codes. Full list:
+# https://docs.sarvam.ai/api-reference-docs/speech-to-text/transcribe
 SARVAM_STT_LANGUAGES_V3 = SARVAM_STT_LANGUAGES_V25 + (
     "as-IN",
     "ur-IN",

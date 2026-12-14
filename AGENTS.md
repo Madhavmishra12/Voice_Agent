@@ -1,16 +1,15 @@
-# Dograh - Project Overview
+# Voice Agent - Project Overview
 
-Dograh is a voice AI platform for building and deploying conversational AI agents with telephony and WebRTC support.
+Voice Agent is a self-hosted voice AI platform for building and deploying conversational AI agents with telephony and WebRTC support.
 
 ## Project Structure
 
 ```
-dograh/
+voice-agent/
 ├── api/              # Backend - FastAPI application
 ├── ui/               # Frontend - Next.js application
 ├── scripts/          # Helper scripts for local development
-├── docs/             # Mintlify documentation
-├── pipecat/          # Pipecat framework (git submodule)
+├── pipecat/          # Pipecat framework (vendored)
 ├── docker-compose.yaml       # Production/OSS deployment
 ├── docker-compose-local.yaml # Local development services
 ```
@@ -25,11 +24,11 @@ dograh/
 
 ## Local Development
 
-Contributor setup and service startup are documented in `docs/contribution/setup.mdx`.
+Setup and service startup are documented in `README.md`.
 
 ## Environment Configuration
 
-- `api/.env` - Backend environment variables. Source this when running repo-owned backend scripts against the dev DB (e.g. `python -m scripts.dump_docs_openapi`).
+- `api/.env` - Backend environment variables. Source this when running repo-owned backend scripts against the dev DB.
 - `api/.env.test` - Test-only environment variables. Source this when running pytest so tests hit the test DB and never the dev/prod credentials in `api/.env`.
 - `ui/.env` - Frontend environment variables
 
@@ -38,7 +37,8 @@ Typical invocation:
 ```bash
 # Tests
 source venv/bin/activate && set -a && source api/.env.test && set +a && python -m pytest api/tests/...
-
-# Backend scripts
-source venv/bin/activate && set -a && source api/.env && set +a && python -m scripts.dump_docs_openapi
 ```
+
+## Independence from upstream
+
+This codebase must not call any Dograh service (services.dograh.com, Dograh GitHub or container registries, Dograh analytics). Knowledge-base processing, workflow generation and transcription run locally or with the organization's own provider keys.

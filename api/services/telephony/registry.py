@@ -92,7 +92,7 @@ class ProviderUIMetadata:
 #   "api" — the provider is the carrier. Create an account there, paste
 #           credentials, and rent numbers from them.
 #   "sip" — the customer brings their own carrier or PBX and connects it to a
-#           SIP endpoint Dograh exposes. Credentials alone carry no calls.
+#           SIP endpoint Fcoused exposes. Credentials alone carry no calls.
 ProviderConnectivity = Literal["api", "sip"]
 
 

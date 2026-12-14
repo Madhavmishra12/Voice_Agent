@@ -1,4 +1,4 @@
-"""Exercise recovery through Dograh's OpenAI-compatible provider path."""
+"""Exercise recovery through Fcoused's OpenAI-compatible provider path."""
 
 import asyncio
 import json

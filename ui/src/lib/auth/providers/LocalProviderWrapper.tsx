@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
+import { isPublicAuthPath } from '@/lib/auth/publicRoutes';
 import logger from '@/lib/logger';
 
 import type { AuthUser, LocalUser } from '../types';
@@ -24,8 +25,8 @@ export function LocalProviderWrapper({ children }: { children: React.ReactNode }
           setUser(data.user);
           logger.info('OSS auth initialized', { user: data.user });
         } else if (response.status === 401) {
-          // No token - redirect to login (but not if already on auth pages)
-          if (!window.location.pathname.startsWith('/auth/')) {
+          // Public experiences like the demo must remain usable without a session.
+          if (!isPublicAuthPath(window.location.pathname)) {
             window.location.href = '/auth/login';
             return;
           }

@@ -143,7 +143,7 @@ class MPSServiceKeyClient:
         """Create or return the Cloudonix domain for the deployment owner.
 
         OSS allocations are scoped by ``created_by``. Hosted allocations are
-        scoped by ``organization_id`` and authenticated with the Dograh/MPS
+        scoped by ``organization_id`` and authenticated with the Fcoused/MPS
         control-plane secret. No model-service key participates in ownership.
         """
         async with httpx.AsyncClient(timeout=self.timeout) as client:
@@ -455,7 +455,7 @@ class MPSServiceKeyClient:
             )
 
     async def get_billing_pricing(self, organization_id: int) -> dict:
-        """Return MPS-owned effective platform and Dograh model prices for an org."""
+        """Return MPS-owned effective platform and Fcoused model prices for an org."""
         if DEPLOYMENT_MODE == "oss":
             raise ValueError("OSS deployments do not fetch hosted billing prices")
 
@@ -646,7 +646,7 @@ class MPSServiceKeyClient:
         metadata: Optional[dict] = None,
         max_attempts: int = 3,
     ) -> dict:
-        """Report hosted Dograh platform usage for a completed workflow run."""
+        """Report hosted Fcoused platform usage for a completed workflow run."""
         if DEPLOYMENT_MODE == "oss":
             raise ValueError("OSS deployments must not report platform usage to MPS")
         if not correlation_id and duration_seconds is None:
@@ -777,11 +777,11 @@ class MPSServiceKeyClient:
         created_by: Optional[str] = None,
     ) -> bool:
         """
-        Synchronously validate a Dograh service key by checking usage via MPS.
+        Synchronously validate a Fcoused service key by checking usage via MPS.
 
         Returns True if the key is valid and False only when MPS authoritatively
         rejects the credential. Dependency failures raise ``MPSUnavailableError``
-        so callers never misreport a Dograh outage as a customer configuration error.
+        so callers never misreport a Fcoused outage as a customer configuration error.
         """
         operation = "validate_service_key"
         try:

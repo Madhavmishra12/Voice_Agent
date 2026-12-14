@@ -5,9 +5,124 @@ from sqlalchemy import String, and_, func, select
 
 from api.db.base_client import BaseDBClient
 from api.db.models import WorkflowModel, WorkflowRunModel
+from api.enums import WORKFLOW_RUN_MODES_BY_CHANNEL, WorkflowRunChannel
 
 
 class ReportsClient(BaseDBClient):
+    async def get_lbs_feedback_runs(
+        self,
+        organization_id: int,
+        workflow_id: int,
+        start_utc: datetime | None = None,
+        end_utc: datetime | None = None,
+    ) -> List[Dict[str, Any]]:
+        """Fetch Plivo runs for one organization-owned LBS workflow."""
+        async with self.async_session() as session:
+            query = (
+                select(
+                    WorkflowRunModel.id,
+                    WorkflowRunModel.created_at,
+                    WorkflowRunModel.is_completed,
+                    WorkflowRunModel.call_type,
+                    WorkflowRunModel.usage_info,
+                    WorkflowRunModel.initial_context,
+                    WorkflowRunModel.gathered_context,
+                    WorkflowRunModel.logs,
+                    WorkflowRunModel.annotations,
+                    WorkflowRunModel.transcript_url,
+                )
+                .select_from(WorkflowRunModel)
+                .join(WorkflowModel, WorkflowRunModel.workflow_id == WorkflowModel.id)
+                .where(
+                    WorkflowModel.organization_id == organization_id,
+                    WorkflowRunModel.workflow_id == workflow_id,
+                    WorkflowRunModel.mode == "plivo",
+                )
+            )
+            if start_utc is not None:
+                query = query.where(WorkflowRunModel.created_at >= start_utc)
+            if end_utc is not None:
+                query = query.where(WorkflowRunModel.created_at < end_utc)
+
+            result = await session.execute(
+                query.order_by(
+                    WorkflowRunModel.created_at.desc(), WorkflowRunModel.id.desc()
+                )
+            )
+            return [
+                {
+                    "id": row.id,
+                    "created_at": row.created_at,
+                    "is_completed": row.is_completed,
+                    "call_type": getattr(row.call_type, "value", row.call_type),
+                    "usage_info": row.usage_info or {},
+                    "initial_context": row.initial_context or {},
+                    "gathered_context": row.gathered_context or {},
+                    "logs": row.logs or {},
+                    "annotations": row.annotations or {},
+                    "transcript_url": row.transcript_url,
+                }
+                for row in result.all()
+            ]
+
+    async def get_call_analytics_runs(
+        self,
+        organization_id: int,
+        workflow_id: int | None = None,
+        start_utc: datetime | None = None,
+        end_utc: datetime | None = None,
+    ) -> List[Dict[str, Any]]:
+        """Fetch compact, org-scoped fields for voice-call analytics."""
+        voice_modes = (
+            *WORKFLOW_RUN_MODES_BY_CHANNEL[WorkflowRunChannel.TELEPHONY.value],
+            *WORKFLOW_RUN_MODES_BY_CHANNEL[WorkflowRunChannel.WEB.value],
+        )
+
+        async with self.async_session() as session:
+            query = (
+                select(
+                    WorkflowRunModel.call_type,
+                    WorkflowRunModel.is_completed,
+                    WorkflowRunModel.recording_url,
+                    WorkflowRunModel.transcript_url,
+                    WorkflowRunModel.logs,
+                    WorkflowRunModel.extra,
+                    WorkflowRunModel.gathered_context["mapped_call_disposition"]
+                    .as_string()
+                    .label("disposition"),
+                    WorkflowRunModel.usage_info["call_duration_seconds"]
+                    .as_string()
+                    .label("duration_seconds"),
+                )
+                .select_from(WorkflowRunModel)
+                .join(WorkflowModel, WorkflowRunModel.workflow_id == WorkflowModel.id)
+                .where(
+                    WorkflowModel.organization_id == organization_id,
+                    WorkflowRunModel.mode.in_(voice_modes),
+                )
+            )
+            if workflow_id is not None:
+                query = query.where(WorkflowRunModel.workflow_id == workflow_id)
+            if start_utc is not None:
+                query = query.where(WorkflowRunModel.created_at >= start_utc)
+            if end_utc is not None:
+                query = query.where(WorkflowRunModel.created_at < end_utc)
+
+            result = await session.execute(query)
+            return [
+                {
+                    "call_type": row.call_type,
+                    "is_completed": row.is_completed,
+                    "recording_url": row.recording_url,
+                    "transcript_url": row.transcript_url,
+                    "logs": row.logs or {},
+                    "extra": row.extra or {},
+                    "disposition": row.disposition,
+                    "duration_seconds": row.duration_seconds,
+                }
+                for row in result.all()
+            ]
+
     async def get_workflow_runs_for_daily_report(
         self,
         organization_id: int,

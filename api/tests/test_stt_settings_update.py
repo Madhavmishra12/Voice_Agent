@@ -6,6 +6,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from pipecat.services.google.stt import GoogleSTTService, GoogleSTTSettings
+from pipecat.services.sarvam.stt import (
+    SarvamRealtimeSTTService as RealSarvamRealtimeSTTService,
+)
 from pipecat.transcriptions.language import Language
 
 from api.services.configuration import registry
@@ -42,21 +45,21 @@ from api.services.pipecat.agent_runtime_factory import AgentRuntimeFactory
         ),
         (
             "SarvamSTTConfiguration",
-            "SarvamSTTService",
+            "SarvamRealtimeSTTService",
             {"language": "hi-IN"},
-            {"language": Language.HI_IN},
+            {"language": Language.HI_IN, "language_code": "hi-IN"},
         ),
         (
             "SarvamSTTConfiguration",
-            "SarvamSTTService",
+            "SarvamRealtimeSTTService",
             {"language": "unknown"},
-            {"language": None},
+            {"language": None, "language_code": "auto"},
         ),
         (
             "SarvamSTTConfiguration",
-            "SarvamSTTService",
+            "SarvamRealtimeSTTService",
             {"language": "od-IN"},
-            {"language": Language.OR_IN},
+            {"language": Language.OR_IN, "language_code": "or-IN"},
         ),
         (
             "SpeachesSTTConfiguration",
@@ -119,6 +122,8 @@ def test_startup_and_transfer_translate_settings_consistently(
 ):
     config = getattr(registry, config_name)(api_key="test-key", **settings)
     with patch.object(service_factory, service_name) as constructor:
+        if service_name == "SarvamRealtimeSTTService":
+            constructor.Settings = RealSarvamRealtimeSTTService.Settings
         service_factory.create_stt_service(
             SimpleNamespace(stt=config), SimpleNamespace(transport_in_sample_rate=16000)
         )

@@ -4,19 +4,21 @@ import {
   AlertTriangle,
   ArrowUpCircle,
   AudioLines,
-  Brain,
+  BarChart3,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Database,
+  FileText,
   Home,
-  Key,
   LogOut,
   type LucideIcon,
   Megaphone,
+  MessageCircle,
   Phone,
+  PhoneCall,
   Settings,
-  ShieldCheck,
-  UserRound,
+  Users,
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +27,7 @@ import React from "react";
 
 import { BrandLogo } from "@/components/BrandLogo";
 import { SidebarTeamSwitcher } from "@/components/layout/SidebarTeamSwitcher";
+import { SupportChatDialog } from "@/components/layout/SupportChatDialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -50,7 +53,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAppConfig } from "@/context/AppConfigContext";
-import { useLeadForms } from "@/context/LeadFormsContext";
 import { useTelephonyConfigWarnings } from "@/context/TelephonyConfigWarningsContext";
 import { useLatestReleaseVersion } from "@/hooks/useLatestReleaseVersion";
 import type { LocalUser } from "@/lib/auth";
@@ -85,14 +87,19 @@ const NAV_SECTIONS: SidebarNavSection[] = [
     label: "BUILD",
     items: [
       {
+        title: "CRM",
+        url: "/crm",
+        icon: Users,
+      },
+      {
         title: "Voice Agents",
         url: "/workflow",
         icon: Workflow,
       },
       {
-        title: "Models",
-        url: "/model-configurations",
-        icon: Brain,
+        title: "Campaigns",
+        url: "/campaigns",
+        icon: Megaphone,
       },
       {
         title: "Telephony",
@@ -101,19 +108,9 @@ const NAV_SECTIONS: SidebarNavSection[] = [
         showsTelephonyWarning: true,
       },
       {
-        title: "Credentials",
-        url: "/credentials",
-        icon: ShieldCheck,
-      },
-      {
         title: "Files",
         url: "/files",
         icon: Database,
-      },
-      {
-        title: "Campaigns",
-        url: "/campaigns",
-        icon: Megaphone,
       },
       {
         title: "Recordings",
@@ -121,9 +118,29 @@ const NAV_SECTIONS: SidebarNavSection[] = [
         icon: AudioLines,
       },
       {
-        title: "Developers",
-        url: "/api-keys",
-        icon: Key,
+        title: "Transcripts",
+        url: "/transcripts",
+        icon: FileText,
+      },
+    ],
+  },
+  {
+    label: "ANALYZE",
+    items: [
+      {
+        title: "LBS Feedback",
+        url: "/call-analytics",
+        icon: BarChart3,
+      },
+      {
+        title: "Daily Reports",
+        url: "/reports",
+        icon: CalendarDays,
+      },
+      {
+        title: "All Calls",
+        url: "/usage",
+        icon: PhoneCall,
       },
     ],
   },
@@ -135,7 +152,7 @@ export function AppSidebar() {
   const { state, isMobile, setOpenMobile } = useSidebar();
   const { provider, logout, user } = useAuth();
   const { config } = useAppConfig();
-  const { openHireExpert } = useLeadForms();
+  const [supportChatOpen, setSupportChatOpen] = React.useState(false);
   const {
     telnyxMissingWebhookPublicKeyCount,
     vonageMissingSignatureSecretCount,
@@ -171,7 +188,7 @@ export function AppSidebar() {
         <div className="notranslate" translate="no">
           <p>{item.title}</p>
           {showWarningDot && (
-            <p className="text-amber-600 dark:text-amber-400">{TELEPHONY_WARNING_COPY}</p>
+            <p className="text-warning">{TELEPHONY_WARNING_COPY}</p>
           )}
         </div>
       ),
@@ -180,7 +197,7 @@ export function AppSidebar() {
       <AlertTriangle
         aria-label="Action required on a telephony configuration"
         className={cn(
-          "text-amber-500",
+            "text-warning",
           isCollapsed ? "absolute -right-0.5 -top-0.5 h-3 w-3" : "ml-auto h-3.5 w-3.5"
         )}
       />
@@ -211,7 +228,7 @@ export function AppSidebar() {
           <Icon
             className={cn(
               "h-4 w-4 shrink-0",
-              isItemActive && "text-cta drop-shadow-[0_0_6px_rgba(240,170,70,0.8)]"
+              isItemActive && "text-cta drop-shadow-[0_0_6px_rgba(214,168,79,0.55)]"
             )}
           />
           <span
@@ -264,32 +281,31 @@ export function AppSidebar() {
     </Button>
   );
 
-  // "Hire an Expert" CTA, rendered INSIDE the shared footer pill next to the
-  // profile icon. Expanded: label pill filling the row. Collapsed: icon-only.
-  const hireExpertButton = isCollapsed ? (
+  // The support chat occupies the former footer CTA position.
+  const supportChatButton = isCollapsed ? (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
           size="icon"
           className="h-7 w-7 rounded-full"
-          onClick={() => openHireExpert("sidebar")}
-          aria-label="Hire an Expert"
+          onClick={() => setSupportChatOpen(true)}
+          aria-label="Open support chat"
         >
-          <UserRound className="h-3.5 w-3.5" />
+          <MessageCircle className="h-3.5 w-3.5" />
         </Button>
       </TooltipTrigger>
       <TooltipContent side="right">
-        <p>Hire an Expert</p>
+        <p>Support Chat</p>
       </TooltipContent>
     </Tooltip>
   ) : (
     <Button
       size="sm"
       className="h-7 gap-1.5 rounded-full px-3 text-xs"
-      onClick={() => openHireExpert("sidebar")}
+      onClick={() => setSupportChatOpen(true)}
     >
-      <UserRound className="h-3.5 w-3.5" />
-      Hire an Expert
+      <MessageCircle className="h-3.5 w-3.5" />
+      Support Chat
     </Button>
   );
 
@@ -303,24 +319,16 @@ export function AppSidebar() {
               className="notranslate flex items-center gap-2 px-1"
               translate="no"
             >
-              <BrandLogo mark className="h-6" />
-              {versionInfo && (
-                <span
-                  className="notranslate text-xs font-normal text-muted-foreground"
-                  translate="no"
-                >
-                  v{versionInfo.ui}
-                </span>
-              )}
+              <BrandLogo className="h-12 max-w-[200px] shrink-0" />
             </Link>
             {isBehind && latestRelease && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <a
-                    href="https://docs.dograh.com/deployment/update"
+                    href="https://fcoused.com/deployment/update"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium leading-none text-amber-900 transition-opacity hover:opacity-80 dark:bg-amber-950 dark:text-amber-200"
+                    className="inline-flex items-center gap-1 rounded-md border border-warning/30 bg-accent px-1.5 py-0.5 text-[10px] font-medium leading-none text-warning transition-opacity hover:opacity-80"
                   >
                     <ArrowUpCircle className="h-3 w-3" />
                     Update
@@ -334,7 +342,7 @@ export function AppSidebar() {
             {isLatest && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex items-center rounded-md border bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium leading-none text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                  <span className="inline-flex items-center rounded-md border border-success/30 bg-success/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-success">
                     Latest
                   </span>
                 </TooltipTrigger>
@@ -414,17 +422,13 @@ export function AppSidebar() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => router.push("/settings")} className="cursor-pointer">
-                    <Settings className="mr-2 h-4 w-4" />
-                    Platform Settings
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => logout()} className="cursor-pointer">
                     <LogOut className="mr-2 h-4 w-4" />
                     Sign out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              {hireExpertButton}
+              {supportChatButton}
             </div>
           )}
 
@@ -455,22 +459,26 @@ export function AppSidebar() {
                     <Settings className="mr-2 h-4 w-4" />
                     Account settings
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => router.push("/settings")} className="cursor-pointer">
-                    <Settings className="mr-2 h-4 w-4" />
-                    Platform Settings
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => logout()} className="cursor-pointer">
                     <LogOut className="mr-2 h-4 w-4" />
                     Sign out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              {hireExpertButton}
+              {supportChatButton}
             </div>
           )}
 
         </div>
       </SidebarFooter>
+      <SupportChatDialog
+        open={supportChatOpen}
+        onOpenChange={setSupportChatOpen}
+        userEmail={
+          (user as LocalUser | undefined)?.email ??
+          (user as { primaryEmail?: string } | undefined)?.primaryEmail
+        }
+      />
       <SidebarRail />
     </Sidebar>
   );

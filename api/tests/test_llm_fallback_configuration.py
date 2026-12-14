@@ -168,7 +168,7 @@ def test_effective_configuration_rejects_dograh_primary_fallbacks():
     config = configuration(error_target={"provider": "openai", "api_key": "backup"})
     payload = config.model_dump(exclude_computed_fields=True)
     payload["llm"] = {"provider": "dograh", "api_key": "primary"}
-    with pytest.raises(ValidationError, match="non-Dograh primary LLM"):
+    with pytest.raises(ValidationError, match="non-Fcoused primary LLM"):
         EffectiveAIModelConfiguration.model_validate(payload)
 
 

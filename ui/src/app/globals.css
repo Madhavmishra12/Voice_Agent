@@ -7,8 +7,15 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-display: "Iowan Old Style", Baskerville, Georgia, serif;
+  --color-raised: var(--raised);
+  --color-gq-secondary-text: var(--gq-secondary-text);
+  --color-gq-gold: var(--gq-gold);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-highlight: var(--highlight);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -33,6 +40,7 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
@@ -44,79 +52,68 @@
   --radius-xl: calc(var(--radius) + 4px);
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
+  --color-cta-hover: var(--cta-hover);
 }
 
-:root {
-  --radius: 0.625rem;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #ea580b;
-  --primary-foreground: #ffffff;
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: #ea580b;
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #ea580b;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: #ea580b;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --cta: #ea580b;
-  --cta-foreground: #ffffff;
-}
-
+:root,
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-  --cta: #ea580b;
-  --cta-foreground: #ffffff;
+  color-scheme: dark;
+  --radius: 1rem;
+  --gq-sidebar: #090b11;
+  --gq-canvas: #10131b;
+  --gq-surface: #171b26;
+  --gq-raised: #1d2330;
+  --gq-line: #2b3241;
+  --gq-action: #d6a84f;
+  --gq-action-hover: #c2943f;
+  --gq-selected: #302719;
+  --gq-gold: #f0d28a;
+  --gq-success: #2dc8a6;
+  --gq-warning: #e4bd68;
+  --gq-error: #f87171;
+  --gq-highlight: #c9ef70;
+  --gq-text: #f3f5fa;
+  --gq-secondary-text: #b1b9c7;
+  --gq-muted-text: #858e9f;
+  --background: var(--gq-canvas);
+  --sidebar: var(--gq-sidebar);
+  --card: var(--gq-surface);
+  --popover: var(--gq-surface);
+  --raised: var(--gq-raised);
+  --border: var(--gq-line);
+  --input: var(--gq-raised);
+  --foreground: var(--gq-text);
+  --muted-foreground: var(--gq-muted-text);
+  --card-foreground: var(--gq-text);
+  --popover-foreground: var(--gq-text);
+  --primary: var(--gq-action);
+  --primary-hover: var(--gq-action-hover);
+  --primary-foreground: #17130b;
+  --secondary: var(--gq-raised);
+  --secondary-foreground: var(--gq-secondary-text);
+  --muted: var(--gq-raised);
+  --accent: var(--gq-selected);
+  --accent-foreground: var(--gq-gold);
+  --destructive: var(--gq-error);
+  --ring: var(--gq-gold);
+  --chart-1: var(--gq-action);
+  --chart-2: var(--gq-success);
+  --chart-3: var(--gq-gold);
+  --chart-4: var(--gq-highlight);
+  --chart-5: var(--gq-error);
+  --sidebar-foreground: var(--gq-secondary-text);
+  --sidebar-primary: var(--gq-action);
+  --sidebar-primary-foreground: #17130b;
+  --sidebar-accent: var(--gq-selected);
+  --sidebar-accent-foreground: var(--gq-gold);
+  --sidebar-border: var(--gq-line);
+  --sidebar-ring: var(--gq-gold);
+  --cta: var(--gq-action);
+  --cta-foreground: #17130b;
+  --cta-hover: var(--gq-action-hover);
+  --success: var(--gq-success);
+  --warning: var(--gq-warning);
+  --highlight: var(--gq-highlight);
 }
 
 @layer base {
@@ -126,6 +123,7 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-sans);
   }
 }
 
@@ -143,8 +141,8 @@
 }
 
 /* Attention pulse applied by OnboardingTooltip to the element its arrow points
-   at; removed automatically when the tooltip is dismissed. Blue matches the
-   tooltip body so the ring and the callout read as one unit. Two shadow layers:
+   at; removed automatically when the tooltip is dismissed. Gold matches the
+   callout accent so the ring and the callout read as one unit. Two shadow layers:
    a constant outline so the target stays highlighted between pulses, plus an
    expanding wave, with a slight breathing scale on top. */
 .onboarding-pulse {
@@ -154,8 +152,8 @@
 @keyframes onboarding-pulse {
   0% {
     box-shadow:
-      0 0 0 3px rgba(59, 130, 246, 0.75),
-      0 0 0 3px rgba(59, 130, 246, 0.6);
+      0 0 0 3px rgba(214, 168, 79, 0.75),
+      0 0 0 3px rgba(214, 168, 79, 0.6);
     transform: scale(1);
   }
   40% {
@@ -163,21 +161,21 @@
   }
   70% {
     box-shadow:
-      0 0 0 3px rgba(59, 130, 246, 0.75),
-      0 0 0 18px rgba(59, 130, 246, 0);
+      0 0 0 3px rgba(214, 168, 79, 0.75),
+      0 0 0 18px rgba(214, 168, 79, 0);
     transform: scale(1);
   }
   100% {
     box-shadow:
-      0 0 0 3px rgba(59, 130, 246, 0.75),
-      0 0 0 18px rgba(59, 130, 246, 0);
+      0 0 0 3px rgba(214, 168, 79, 0.75),
+      0 0 0 18px rgba(214, 168, 79, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .onboarding-pulse {
     animation: none;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.6);
+    box-shadow: 0 0 0 3px rgba(214, 168, 79, 0.6);
   }
 }
 
@@ -222,9 +220,9 @@
     .auth-waveform span { animation: none; }
   }
 
-  /* Clean white canvas across the authenticated app. */
+  /* Shared canvas for authenticated pages and full-width route surfaces. */
   .app-surface {
-    background-color: #ffffff;
+    background-color: var(--background);
     background-image: none;
   }
 
@@ -275,11 +273,11 @@
 /* Flat carbon-charcoal panel with a soft light glow along the LEFT edge:
    a 1px highlight line plus an inner bloom fading rightwards. */
 .dark .app-sidebar-dock [data-slot="sidebar-inner"] {
-  border-color: rgb(255 255 255 / 0.1);
-  background-color: oklch(0.18 0.002 80);
+  border-color: var(--border);
+  background-color: var(--sidebar);
   box-shadow:
-    inset 1px 0 0 rgb(255 255 255 / 0.1),
-    inset 3px 0 6px -4px rgb(255 255 255 / 0.08),
+    inset 1px 0 0 rgb(255 255 255 / 0.06),
+    inset 3px 0 6px -4px rgb(255 255 255 / 0.04),
     0 24px 50px -14px rgb(0 0 0 / 0.85);
 }
 
@@ -295,7 +293,7 @@
 }
 .dark .card-weave {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M0 0l12 12M12 0L0 12' stroke='%23ffffff' stroke-opacity='.01' fill='none'/%3E%3C/svg%3E");
-  border-top-color: rgb(255 255 255 / 0.2);
+  border-top-color: var(--border);
 }
 
 /* Lead-form shell ("Ledger" treatment, user-approved 2026-06-11): neutral
@@ -304,8 +302,8 @@
    amber underline on focus. Applied by LeadModalShell; CaptchaChallenge
    reuses slab + underline. */
 .dark .lead-form-slab {
-  background-color: oklch(0.215 0 0);
-  border-color: rgb(255 255 255 / 0.1);
+  background-color: var(--card);
+  border-color: var(--border);
 }
 /* Muted, compact labels — the big white default labels read amateurish. */
 .lead-form-underline label {

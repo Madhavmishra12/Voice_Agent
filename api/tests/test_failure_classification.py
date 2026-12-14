@@ -291,7 +291,7 @@ def test_google_http_statuses_are_distinct_without_message_parsing():
 def test_dograh_boundary_changes_attribution():
     quota = classify_http_response(
         402,
-        "Insufficient Dograh credits",
+        "Insufficient Fcoused credits",
         source=ErrorSource.LLM,
         provider="dograh",
     )

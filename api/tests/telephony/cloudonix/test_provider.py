@@ -597,7 +597,7 @@ def test_cloudonix_webhook_accepts_a_managed_cloudonix_domain():
 def test_cloudonix_metadata_leaves_outbound_trunks_to_the_dedicated_form():
     fields = {field.name: field for field in SPEC.ui_metadata.fields}
 
-    # Trunks are a list keyed by Dograh id, which the generic dotted-path form
+    # Trunks are a list keyed by Fcoused id, which the generic dotted-path form
     # cannot address; SipConnectivityCard owns that UI because it also supplies
     # the region the trunk's remote peer is derived from.
     assert not [name for name in fields if name.startswith("outbound_trunk")]
@@ -791,7 +791,7 @@ async def test_outbound_trunk_updates_by_uuid_and_preserves_unknown_profile_fiel
                     "transport": "udp",
                     "prefix": "",
                     "direction": "public-outbound",
-                    # Cockpit-managed keys survive; the auth block Dograh no
+                    # Cockpit-managed keys survive; the auth block Fcoused no
                     # longer manages is dropped.
                     "profile": {
                         "customer-note": "preserve me",

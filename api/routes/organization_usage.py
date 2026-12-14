@@ -181,6 +181,27 @@ class UsageHistoryResponse(BaseModel):
     total_pages: int
 
 
+class TranscriptSearchItem(BaseModel):
+    id: int
+    workflow_id: int
+    workflow_name: Optional[str] = None
+    created_at: datetime
+    call_type: Optional[str] = None
+    duration_seconds: int
+    disposition: Optional[str] = None
+    phone_number: Optional[str] = None
+    transcript_url: Optional[str] = None
+    recording_url: Optional[str] = None
+
+
+class TranscriptSearchResponse(BaseModel):
+    items: List[TranscriptSearchItem]
+    total_count: int
+    page: int
+    limit: int
+    total_pages: int
+
+
 class DailyUsageItem(BaseModel):
     date: str
     minutes: float
@@ -556,6 +577,50 @@ async def get_usage_history(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/usage/transcripts", response_model=TranscriptSearchResponse)
+async def get_transcript_search(
+    search: Optional[str] = Query(
+        None,
+        max_length=200,
+        description="Search transcript text, phone number, agent, disposition, or call ID.",
+    ),
+    workflow_name: Optional[str] = Query(None, max_length=120),
+    mode: Optional[str] = Query(None, max_length=64),
+    page: int = Query(1, ge=1),
+    limit: int = Query(25, ge=1, le=100),
+    user: UserModel = Depends(get_user_with_selected_organization),
+) -> TranscriptSearchResponse:
+    """List and search saved transcripts for the selected organization."""
+    organization_id = user.selected_organization_id
+    if not organization_id:
+        raise HTTPException(status_code=400, detail="No organization selected")
+
+    try:
+        normalized_search = search.strip() if search else None
+        items, total_count = await db_client.search_organization_transcripts(
+            organization_id=organization_id,
+            search=normalized_search or None,
+            workflow_name=workflow_name.strip() if workflow_name else None,
+            mode=mode.strip().lower() if mode else None,
+            limit=limit,
+            offset=(page - 1) * limit,
+        )
+        return TranscriptSearchResponse(
+            items=items,
+            total_count=total_count,
+            page=page,
+            limit=limit,
+            total_pages=(total_count + limit - 1) // limit,
+        )
+    except Exception as e:
+        logger.exception(
+            "Failed to search transcripts for organization {}", organization_id
+        )
+        raise HTTPException(
+            status_code=500, detail="Failed to search transcripts"
+        ) from e
 
 
 @router.get("/usage/runs/report")

@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import logger from '@/lib/logger';
 
 interface CsvUploadSelectorProps {
-  onFileUploaded: (fileKey: string, fileName: string) => void;
+  onFileUploaded: (fileKey: string, fileName: string, sourceType: 'csv' | 'xlsx') => void;
   selectedFileName?: string;
 }
 
@@ -24,9 +24,11 @@ export default function CsvUploadSelector({ onFileUploaded, selectedFileName }: 
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
-    if (!file.name.endsWith('.csv')) {
-      toast.error('Please select a CSV file');
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    const sourceType = extension === 'xlsx' ? 'xlsx' : extension === 'csv' ? 'csv' : null;
+    if (!sourceType) {
+      toast.error('Please select a CSV or Excel (.xlsx) file');
+      event.target.value = '';
       return;
     }
 
@@ -38,15 +40,18 @@ export default function CsvUploadSelector({ onFileUploaded, selectedFileName }: 
 
     setUploading(true);
     setUploadProgress(0);
+    const contentType = sourceType === 'xlsx'
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      : 'text/csv';
 
     try {
       // Step 1: Request presigned upload URL
-      logger.info('Requesting presigned upload URL for:', file.name);
+      logger.info('Requesting contact-list upload URL for:', file.name);
       const { data: presignedData, error } = await getPresignedUploadUrlApiV1S3PresignedUploadUrlPost({
         body: {
           file_name: file.name,
           file_size: file.size,
-          content_type: 'text/csv',
+          content_type: contentType,
         },
       });
 
@@ -61,7 +66,7 @@ export default function CsvUploadSelector({ onFileUploaded, selectedFileName }: 
         method: 'PUT',
         body: file,
         headers: {
-          'Content-Type': 'text/csv',
+          'Content-Type': contentType,
         },
       });
 
@@ -73,11 +78,11 @@ export default function CsvUploadSelector({ onFileUploaded, selectedFileName }: 
       logger.info('File uploaded successfully, file_key:', presignedData.file_key);
 
       // Step 3: Notify parent with file_key
-      onFileUploaded(presignedData.file_key, file.name);
+      onFileUploaded(presignedData.file_key, file.name, sourceType);
       toast.success(`File uploaded: ${file.name}`);
     } catch (error) {
-      logger.error('Error uploading CSV:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to upload CSV file');
+      logger.error('Error uploading contact list:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to upload contact list');
     } finally {
       setUploading(false);
       setUploadProgress(0);
@@ -94,12 +99,12 @@ export default function CsvUploadSelector({ onFileUploaded, selectedFileName }: 
 
   return (
     <div className="space-y-2">
-      <Label>CSV File</Label>
+        <Label>Contact sheet</Label>
       <div className="flex items-center gap-4">
         <input
           ref={fileInputRef}
           type="file"
-          accept=".csv"
+          accept=".csv,.xlsx"
           onChange={handleFileSelect}
           className="hidden"
         />
@@ -109,7 +114,7 @@ export default function CsvUploadSelector({ onFileUploaded, selectedFileName }: 
           onClick={handleButtonClick}
           disabled={uploading}
         >
-          {uploading ? `Uploading... ${uploadProgress}%` : 'Upload CSV File'}
+          {uploading ? `Uploading... ${uploadProgress}%` : 'Upload Contact Sheet'}
         </Button>
         {selectedFileName && !uploading && (
           <div className="flex-1 text-sm">
@@ -119,10 +124,13 @@ export default function CsvUploadSelector({ onFileUploaded, selectedFileName }: 
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        Upload a CSV file with contact data. Must include phone_number column.
-        The columns can be accessed as initial_context in the workflow nodes. <br/>
-        Max 10MB.
+        Upload a CSV or Excel workbook with one contact per row. Include <code>phone_number</code>
+        and <code>parent_name</code> columns; other columns are available to the workflow.
+        Keep phone numbers formatted as text with the country code. Max 10MB.
       </p>
+        <a href="/parent-calls-template.xlsx" download className="text-sm underline underline-offset-4">
+        Download Excel contact template
+      </a>
     </div>
   );
 }

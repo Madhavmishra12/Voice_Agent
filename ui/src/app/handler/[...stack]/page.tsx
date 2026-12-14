@@ -28,7 +28,7 @@ export default async function Handler(props: unknown) {
   if (authProvider === "local") {
     return (
       <AuthShell>
-        <div className="space-y-2 text-center text-zinc-200">
+        <div className="space-y-2 text-center text-gq-secondary-text">
           <h1 className="text-xl font-semibold">Local Auth Mode</h1>
           <p className="text-sm text-muted-foreground">
             Stack Auth handler is disabled when using local authentication.

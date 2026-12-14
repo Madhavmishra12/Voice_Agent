@@ -31,3 +31,11 @@ node_modules/
 .superpowers/
 docs/superpowers/
 .gstack/
+/api/.secrets/google-calendar-service-account.json
+
+# Local tooling / caches
+.ruff_cache/
+.claude/settings.local.json
+ui/.next/
+*.tsbuildinfo
+*.log

@@ -306,7 +306,8 @@ async def test_authorize_workflow_run_oss_exhausted_key_blocks_run(
 
     assert result.has_quota is False
     assert result.error_code == "quota_exceeded"
-    assert "app.dograh.com" in result.error_message
+    assert "dograh" not in result.error_message.lower()
+    assert "model configurations" in result.error_message
     assert "/billing" not in result.error_message
     check_usage.assert_awaited_once_with(api_key)
 
@@ -858,7 +859,7 @@ async def test_authorize_workflow_run_resolves_config_from_pinned_definition(
 
     workflow.workflow_configurations is synced to the draft on save, while the
     run executes its pinned definition — if the draft carries a different
-    Dograh service key, minting from the workflow column binds the correlation
+    Fcoused service key, minting from the workflow column binds the correlation
     to a key the run never uses and MPS rejects every model service call.
     """
     draft_configs = {"model_configuration_v2_override": {"key": "draft"}}

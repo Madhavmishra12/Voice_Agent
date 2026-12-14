@@ -20,6 +20,36 @@ def published_definition(workflow) -> object | None:
 _published_definition = published_definition
 
 
+async def callback_definition_to_run(
+    workflow_client,
+    workflow,
+    *,
+    preferred_definition_id: int | None,
+) -> int | None:
+    """Resolve a callback's source version to one a campaign can execute.
+
+    Calls made from the editor can be pinned to a draft. Follow-up campaigns
+    must use a published/archived version, so preserve the source version only
+    when it is campaign-runnable; otherwise fall back to the workflow's live
+    version. Returning ``None`` keeps the normal current-definition fallback
+    for workflows that have not been published yet.
+    """
+    if preferred_definition_id is not None:
+        preferred = await workflow_client.get_workflow_definition(
+            workflow.id, preferred_definition_id, workflow.organization_id
+        )
+        if preferred is not None and preferred.status in {"published", "archived"}:
+            return preferred.id
+
+    live_definition = published_definition(workflow)
+    if live_definition is not None and live_definition.status in {
+        "published",
+        "archived",
+    }:
+        return live_definition.id
+    return None
+
+
 async def definition_to_run(
     workflow_client,
     workflow,

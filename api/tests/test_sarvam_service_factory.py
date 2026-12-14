@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import pytest
 from pipecat.services.sarvam.llm import SarvamLLMService as RealSarvamLLMService
+from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
 from pipecat.transcriptions.language import Language
 
 from api.services.configuration.registry import (
@@ -151,12 +152,44 @@ class TestSarvamSTTServiceFactory:
         )
 
         with patch(
-            "api.services.pipecat.service_factory.SarvamSTTService"
+            "api.services.pipecat.service_factory.SarvamRealtimeSTTService"
         ) as mock_service:
+            mock_service.Settings = SarvamRealtimeSTTService.Settings
             create_stt_service(user_config, audio_config)
 
         kwargs = mock_service.call_args.kwargs
         assert kwargs["settings"].language == expected_language
+        assert kwargs["settings"].language_code == (
+            "auto" if input_language in (None, "unknown") else input_language
+        )
+        assert kwargs["settings"].model == (
+            "saaras:v3-realtime"
+            if user_config.stt.model == "saaras:v3"
+            else "saaras:v4"
+        )
+
+    def test_sarvam_factory_uses_realtime_service_and_external_turns(self):
+        from api.services.pipecat.service_factory import stt_uses_external_turns
+
+        config = SimpleNamespace(
+            stt=SimpleNamespace(
+                provider=ServiceProviders.SARVAM.value,
+                model="saaras:v4",
+                api_key="test-key",
+                language="unknown",
+            )
+        )
+        service = create_stt_service(
+            config,
+            AudioConfig(
+                transport_in_sample_rate=16000, transport_out_sample_rate=16000
+            ),
+        )
+
+        assert isinstance(service, SarvamRealtimeSTTService)
+        assert stt_uses_external_turns(config)
+        assert service._settings.language_code == "auto"
+        assert service._settings.model == "saaras:v4"
 
 
 class TestSarvamTTSServiceFactory:

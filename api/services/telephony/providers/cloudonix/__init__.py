@@ -281,7 +281,7 @@ def _build_outbound_trunk_payload(
     """Expand the two operator fields into a full Cloudonix trunk payload.
 
     The remote peer comes from the configured region rather than the operator:
-    a Dograh-managed trunk always terminates on that region's Cloudonix edge.
+    a Fcoused-managed trunk always terminates on that region's Cloudonix edge.
     """
     region = get_cloudonix_region(configuration.get("region"))
     if region is None:
@@ -716,7 +716,7 @@ async def _preprocess_credentials_on_save(
 
 _UI_METADATA = ProviderUIMetadata(
     display_name="Cloudonix",
-    docs_url="https://docs.dograh.com/integrations/telephony/cloudonix",
+    docs_url=None,
     fields=[
         ProviderUIField(
             name="bearer_token",
@@ -731,7 +731,7 @@ _UI_METADATA = ProviderUIMetadata(
             type="text",
             description=(
                 "Your Cloudonix domain (for example, acme.cloudonix.net). "
-                "Dograh fetches and stores its UUID automatically."
+                "Fcoused fetches and stores its UUID automatically."
             ),
         ),
         ProviderUIField(

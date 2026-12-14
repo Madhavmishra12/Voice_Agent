@@ -91,11 +91,11 @@ export function PublishWorkflowPopover({ workflowId, canPublish, onPublished }: 
                         onDescriptionChange={setDescription}
                         disabled={publishing}
                     />
-                    {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-                    {!canPublish && <p className="text-sm text-yellow-400">Save your draft and resolve validation errors before publishing.</p>}
+                    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                    {!canPublish && <p className="text-sm text-warning">Save your draft and resolve validation errors before publishing.</p>}
                     <div className="flex justify-end gap-2">
                         <Button type="button" size="sm" variant="ghost" disabled={publishing} onClick={() => setOpen(false)}>Cancel</Button>
-                        <Button type="submit" size="sm" disabled={publishing || !canPublish} className="bg-[#ea580b] text-white hover:bg-[#c2410c]">
+                        <Button type="submit" size="sm" disabled={publishing || !canPublish}>
                             {publishing ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Rocket className="mr-2 h-4 w-4" />}
                             {publishing ? "Publishing…" : "Publish version"}
                         </Button>

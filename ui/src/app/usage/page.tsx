@@ -440,8 +440,8 @@ export default function UsagePage() {
     };
 
     return (
-        <PageLayout title="Agent Runs"
-            description="See all your Agent Runs across all Voice Agents. You can use filters to filter out required Agent Runs."
+        <PageLayout title="All Calls & Runs"
+            description="Browse runs across your organization, filter calls, and open saved recordings or transcripts."
             actions={<div className="flex items-center gap-2">
                 <Globe className="h-4 w-4 text-muted-foreground" />
                 <div className="w-[260px] sm:w-[300px]">
@@ -648,7 +648,7 @@ export default function UsagePage() {
                             <div className="mt-4 p-3 bg-muted rounded-md">
                                 <p className="text-sm text-muted-foreground">
                                     Total for filtered period: <span className="font-semibold text-foreground">
-                                        {usageHistory.total_dograh_tokens.toLocaleString()} GrowQR Tokens
+                                        {usageHistory.total_dograh_tokens.toLocaleString()} Fcoused Tokens
                                     </span>
                                     {' • '}
                                     <span className="font-semibold text-foreground">

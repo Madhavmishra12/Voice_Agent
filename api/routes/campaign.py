@@ -157,7 +157,8 @@ class RetryConfigResponse(BaseModel):
 
 
 class TimeSlotRequest(BaseModel):
-    day_of_week: int = Field(..., ge=0, le=6)
+    # -1 represents a window that repeats every day.
+    day_of_week: int = Field(..., ge=-1, le=6)
     start_time: str = Field(..., pattern=r"^\d{2}:\d{2}$")
     end_time: str = Field(..., pattern=r"^\d{2}:\d{2}$")
 
@@ -213,14 +214,15 @@ class CreateCampaignRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     workflow_id: int | None = Field(default=None, gt=0)
     traffic_split: TrafficSplitRequest | None = None
-    source_type: str = Field(..., pattern="^csv$")
-    source_id: str  # CSV file key
+    source_type: str = Field(..., pattern="^(csv|xlsx)$")
+    source_id: str  # CSV or Excel file key
     # Optional for backwards compatibility. When omitted, the resolver prefers
     # the marked default and then another ready active configuration.
     telephony_configuration_id: Optional[int] = None
     retry_config: Optional[RetryConfigRequest] = None
     max_concurrency: Optional[int] = Field(default=None, ge=1)
     rate_limit_per_second: int = Field(default=1, ge=1, strict=True)
+    call_interval_minutes: Optional[int] = Field(default=None, ge=1, le=1440)
     schedule_config: Optional[ScheduleConfigRequest] = None
     circuit_breaker: Optional[CircuitBreakerConfigRequest] = None
 
@@ -237,6 +239,7 @@ class UpdateCampaignRequest(BaseModel):
     retry_config: Optional[RetryConfigRequest] = None
     max_concurrency: Optional[int] = Field(default=None, ge=1)
     rate_limit_per_second: Optional[int] = Field(default=None, ge=1, strict=True)
+    call_interval_minutes: Optional[int] = Field(default=None, ge=1, le=1440)
     schedule_config: Optional[ScheduleConfigRequest] = None
     circuit_breaker: Optional[CircuitBreakerConfigRequest] = None
 
@@ -273,6 +276,7 @@ class CampaignResponse(BaseModel):
     retry_config: RetryConfigResponse
     max_concurrency: Optional[int] = None
     rate_limit_per_second: int = 1
+    call_interval_minutes: Optional[int] = None
     schedule_config: Optional[ScheduleConfigResponse] = None
     circuit_breaker: Optional[CircuitBreakerConfigResponse] = None
     executed_count: int = 0
@@ -344,12 +348,16 @@ async def _build_campaign_response(
 
     # Get max_concurrency, schedule_config, circuit_breaker from orchestrator_metadata
     max_concurrency = None
+    call_interval_minutes = None
     schedule_config = None
     circuit_breaker_config = CircuitBreakerConfigResponse()
     parent_campaign_id = None
     redialed_campaign_id = None
     if campaign.orchestrator_metadata:
         max_concurrency = campaign.orchestrator_metadata.get("max_concurrency")
+        call_interval_minutes = campaign.orchestrator_metadata.get(
+            "call_interval_minutes"
+        )
         sc = campaign.orchestrator_metadata.get("schedule_config")
         if sc:
             schedule_config = ScheduleConfigResponse(
@@ -386,6 +394,7 @@ async def _build_campaign_response(
         retry_config=RetryConfigResponse(**retry_config),
         max_concurrency=max_concurrency,
         rate_limit_per_second=campaign.rate_limit_per_second,
+        call_interval_minutes=call_interval_minutes,
         schedule_config=schedule_config,
         circuit_breaker=circuit_breaker_config,
         executed_count=executed_count,
@@ -465,6 +474,17 @@ async def create_campaign(
     user: UserModel = Depends(get_user),
 ) -> CampaignResponse:
     """Create a new campaign"""
+    if not request.source_id.startswith(f"campaigns/{user.selected_organization_id}/"):
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied: Contact file does not belong to your organization",
+        )
+    if not request.source_id.lower().endswith(f".{request.source_type}"):
+        raise HTTPException(
+            status_code=400,
+            detail="Contact file extension does not match the selected source type",
+        )
+
     split = None
     resolved = []
     if request.traffic_split is not None:
@@ -557,10 +577,13 @@ async def create_campaign(
             except Exception:
                 pass  # Don't block campaign creation if template extraction fails
 
+    effective_max_concurrency = (
+        1 if request.call_interval_minutes is not None else request.max_concurrency
+    )
     warnings: List[str] = []
-    if request.max_concurrency is not None:
+    if effective_max_concurrency is not None:
         warnings = await _validate_max_concurrency(
-            request.max_concurrency,
+            effective_max_concurrency,
             user.selected_organization_id,
             telephony_configuration_id,
         )
@@ -593,7 +616,8 @@ async def create_campaign(
         user_id=user.id,
         organization_id=user.selected_organization_id,
         retry_config=retry_config,
-        max_concurrency=request.max_concurrency,
+        max_concurrency=effective_max_concurrency,
+        call_interval_minutes=request.call_interval_minutes,
         schedule_config=schedule_config,
         circuit_breaker=circuit_breaker_config,
         telephony_configuration_id=telephony_configuration_id,
@@ -705,7 +729,7 @@ async def start_campaign(
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
 
-    # Check Dograh quota before starting campaign (apply per-workflow
+    # Check Fcoused quota before starting campaign (apply per-workflow
     # model_overrides so we evaluate the keys this campaign will use).
     await _authorize_campaign_variants(campaign, user)
 
@@ -813,8 +837,20 @@ async def update_campaign(
         update_kwargs["retry_config"] = request.retry_config.model_dump()
 
     metadata_patch = {}
+    current_call_interval = (campaign.orchestrator_metadata or {}).get(
+        "call_interval_minutes"
+    )
+    if "call_interval_minutes" in request.model_fields_set:
+        metadata_patch["call_interval_minutes"] = request.call_interval_minutes
+        current_call_interval = request.call_interval_minutes
     if "max_concurrency" in request.model_fields_set:
-        metadata_patch["max_concurrency"] = request.max_concurrency
+        metadata_patch["max_concurrency"] = (
+            1 if current_call_interval is not None else request.max_concurrency
+        )
+    elif "call_interval_minutes" in request.model_fields_set:
+        metadata_patch["max_concurrency"] = (
+            1 if current_call_interval is not None else None
+        )
     if request.schedule_config is not None:
         metadata_patch["schedule_config"] = request.schedule_config.model_dump()
     if request.circuit_breaker is not None:
@@ -1065,7 +1101,7 @@ async def resume_campaign(
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
 
-    # Check Dograh quota before resuming campaign (apply per-workflow
+    # Check Fcoused quota before resuming campaign (apply per-workflow
     # model_overrides so we evaluate the keys this campaign will use).
     await _authorize_campaign_variants(campaign, user)
 
@@ -1131,11 +1167,11 @@ async def get_campaign_source_download_url(
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
 
-    # Only generate download URL for CSV files
-    if campaign.source_type != "csv":
+    # Only generate download URLs for contact list files.
+    if campaign.source_type not in {"csv", "xlsx"}:
         raise HTTPException(
             status_code=400,
-            detail=f"Download URL only available for CSV sources. This campaign uses {campaign.source_type}",
+            detail=f"Download URL only available for contact list sources. This campaign uses {campaign.source_type}",
         )
 
     # Verify the file key belongs to the user's organization

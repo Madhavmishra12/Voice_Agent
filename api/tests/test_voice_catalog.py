@@ -685,7 +685,7 @@ async def test_only_dograh_uses_mps_without_a_byok_connection(client, mps_not_us
     mps_not_used.side_effect = None
     mps_not_used.return_value = {
         "provider": "dograh",
-        "voices": [{"voice_id": "dg:voice", "name": "Dograh voice"}],
+        "voices": [{"voice_id": "dg:voice", "name": "Fcoused voice"}],
         "facets": {"languages": ["en"]},
     }
     response = await client.get(
