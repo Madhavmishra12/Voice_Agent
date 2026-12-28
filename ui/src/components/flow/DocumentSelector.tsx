@@ -67,13 +67,13 @@ export const DocumentSelector = ({
                 )}
                 <div className="border rounded-md p-4 space-y-3">
                     <div className="text-sm text-muted-foreground text-center">
-                        No documents available. Upload documents to the knowledge base first.
+                        No documents available. Add documents, web pages or FAQs to a knowledge base first.
                     </div>
                     <div className="flex justify-center">
                         <Button variant="outline" size="sm" asChild>
                             <Link href="/files" target="_blank">
                                 <ExternalLink className="h-4 w-4 mr-2" />
-                                Upload Documents
+                                Open Knowledge Base
                             </Link>
                         </Button>
                     </div>
@@ -123,13 +123,14 @@ export const DocumentSelector = ({
                                             {doc.filename}
                                         </div>
                                         <div className="text-xs text-muted-foreground">
+                                            {doc.knowledge_base_name && <>{doc.knowledge_base_name} • </>}
                                             {formatFileSize(doc.file_size_bytes)} • {doc.retrieval_mode === 'full_document' ? 'Full Document' : `${doc.total_chunks} chunks`}
                                         </div>
                                     </div>
                                 </label>
                             </div>
                             <Link
-                                href={`/files?document=${doc.document_uuid}`}
+                                href={doc.knowledge_base_uuid ? `/files/${doc.knowledge_base_uuid}?document=${doc.document_uuid}` : `/files?document=${doc.document_uuid}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={`Open ${doc.filename} details`}
@@ -148,7 +149,7 @@ export const DocumentSelector = ({
                         className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <ExternalLink className="h-4 w-4" />
-                        Manage Documents
+                        Manage Knowledge Bases
                     </Link>
                 </div>
             </div>

@@ -15,6 +15,9 @@ class OrganizationSetupOnboardingState(BaseModel):
     answers: dict[str, dict[str, Any]] = Field(default_factory=dict)
     completed_at: datetime | None = None
     updated_at: datetime | None = None
+    # Set when setup is restarted for a workspace that already has agents, so
+    # sign-in sends the member back through the wizard.
+    restarted_at: datetime | None = None
 
 
 class OrganizationSetupOnboardingUpdate(BaseModel):

@@ -54,7 +54,7 @@ export default function ChannelCampaignDetailPage() {
     void load().catch((cause) => setError(cause instanceof Error ? cause.message : "Could not load this campaign.")).finally(() => setLoading(false));
     void channelCampaignApi.listChannels(getAccessToken).then(setChannels).catch(() => setChannels([]));
     void crmApi.listContacts(getAccessToken, { limit: 1 }).then((data) => setStages(data.stages)).catch(() => setStages([]));
-    void getWorkflowsSummaryApiV1WorkflowSummaryGet({}).then((response) => setAgents(response.data?.map((workflow) => ({ id: workflow.id, name: workflow.name })) ?? []));
+    void getWorkflowsSummaryApiV1WorkflowSummaryGet({ query: { status: "active" } }).then((response) => setAgents(response.data?.map((workflow) => ({ id: workflow.id, name: workflow.name })) ?? []));
   }, [authLoading, user, campaignId, load, getAccessToken]);
 
   // Refresh progress while the campaign is sending.

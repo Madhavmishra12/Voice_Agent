@@ -2,12 +2,12 @@ import { Suspense } from 'react';
 
 import { getWorkflowsApiV1WorkflowFetchGet, listFoldersApiV1FolderGet } from '@/client/sdk.gen';
 import type { FolderResponse, WorkflowListResponse } from '@/client/types.gen';
+import { PageLayout } from '@/components/layout/PageLayout';
 import { PageShell } from '@/components/layout/PageShell';
 import { Card, CardContent } from '@/components/ui/card';
+import { AgentsListView } from '@/components/workflow/AgentsListView';
 import { CreateWorkflowButton } from "@/components/workflow/CreateWorkflowButton";
-import { AgentFolderView } from '@/components/workflow/folders/AgentFolderView';
 import { CreateFolderButton } from '@/components/workflow/folders/CreateFolderButton';
-import { FolderSection } from '@/components/workflow/folders/FolderSection';
 import { UploadWorkflowButton } from '@/components/workflow/UploadWorkflowButton';
 import { getServerAccessToken, getServerAuthProvider } from '@/lib/auth/server';
 import logger from '@/lib/logger';
@@ -46,16 +46,7 @@ async function WorkflowList() {
             }
         });
 
-        const allWorkflowData = response.data ? (Array.isArray(response.data) ? response.data : [response.data]) : [];
-
-        // Separate active and archived workflows
-        const activeWorkflows = allWorkflowData
-            .filter((w: WorkflowListResponse) => w.status === 'active')
-            .sort((a: WorkflowListResponse, b: WorkflowListResponse) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-
-        const archivedWorkflows = allWorkflowData
-            .filter((w: WorkflowListResponse) => w.status === 'archived')
-            .sort((a: WorkflowListResponse, b: WorkflowListResponse) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        const allWorkflowData: WorkflowListResponse[] = response.data ? (Array.isArray(response.data) ? response.data : [response.data]) : [];
 
         // Fetch folders for grouping active agents. A failure here shouldn't
         // break the page — fall back to an empty list (flat, ungrouped view).
@@ -72,28 +63,11 @@ async function WorkflowList() {
         }
 
         return (
-            <>
-                {/* Active Workflows Section */}
-                <div className="mb-8">
-                    <h2 className="text-xl font-semibold mb-4">Active Agents</h2>
-                    {activeWorkflows.length > 0 || folders.length > 0 ? (
-                        <AgentFolderView workflows={activeWorkflows} folders={folders} />
-                    ) : (
-                        <Card>
-                            <CardContent className="p-8 text-center text-muted-foreground">
-                                No active workflows found. Create your first workflow to get started.
-                            </CardContent>
-                        </Card>
-                    )}
-                </div>
-
-                {/* Archived Section — collapsible, same design as the folder/Uncategorized sections */}
-                {archivedWorkflows.length > 0 && (
-                    <div className="mb-8">
-                        <FolderSection kind="archived" workflows={archivedWorkflows} />
-                    </div>
-                )}
-            </>
+            <AgentsListView
+                workflows={allWorkflowData}
+                folders={folders}
+                actions={<><UploadWorkflowButton /><CreateFolderButton /><CreateWorkflowButton /></>}
+            />
         );
     } catch (err) {
         logger.error(`Error fetching workflows: ${err}`);
@@ -110,20 +84,9 @@ async function PageContent() {
     const workflowList = await WorkflowList();
 
     return (
-        <PageShell>
-            {/* Your Workflows Section */}
-            <div className="mb-6">
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold">Your Agents</h1>
-                    <div className="flex gap-2">
-                        <UploadWorkflowButton />
-                        <CreateFolderButton />
-                        <CreateWorkflowButton />
-                    </div>
-                </div>
-                {workflowList}
-            </div>
-        </PageShell>
+        <PageLayout title="AI Agents" description="Your AI voice agents: open one to edit its script and voice, test it in the browser, or use it in the Dialer and campaigns.">
+            {workflowList}
+        </PageLayout>
     );
 }
 

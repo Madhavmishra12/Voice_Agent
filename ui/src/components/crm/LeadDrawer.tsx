@@ -3,6 +3,7 @@
 import { Building2, Mail, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { LeadOrders } from "@/components/orders/LeadOrders";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -80,6 +81,8 @@ export function LeadDrawer({ contact, list, tasks, onClose, onStageChange, onSav
                   <div><dt className="text-muted-foreground">Last call</dt><dd className="mt-0.5 font-medium">{formatDate(contact.last_call_at)}</dd></div>
                 </dl>
               </section>
+
+              <LeadOrders contactId={contact.id} />
 
               <section className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Notes</h4>

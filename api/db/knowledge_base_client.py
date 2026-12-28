@@ -28,6 +28,7 @@ class KnowledgeBaseClient(BaseDBClient):
         docling_metadata: Optional[dict] = None,
         document_uuid: Optional[str] = None,
         retrieval_mode: str = "chunked",
+        knowledge_base_id: Optional[int] = None,
     ) -> KnowledgeBaseDocumentModel:
         """Create a new knowledge base document record.
 
@@ -60,6 +61,7 @@ class KnowledgeBaseClient(BaseDBClient):
                 processing_status="pending",
                 total_chunks=0,
                 retrieval_mode=retrieval_mode,
+                knowledge_base_id=knowledge_base_id,
             )
 
             # Use provided UUID or let the model generate one
@@ -128,8 +130,12 @@ class KnowledgeBaseClient(BaseDBClient):
         self,
         file_hash: str,
         organization_id: int,
+        knowledge_base_id: Optional[int] = None,
     ) -> Optional[KnowledgeBaseDocumentModel]:
         """Check if a document with the same hash already exists.
+
+        With ``knowledge_base_id`` only that knowledge base is searched, so the
+        same source may sit in two different knowledge bases.
 
         Returns the first matching document if multiple exist (can happen with duplicates).
 
@@ -151,6 +157,10 @@ class KnowledgeBaseClient(BaseDBClient):
                 .order_by(KnowledgeBaseDocumentModel.created_at.asc())
                 .limit(1)
             )
+            if knowledge_base_id is not None:
+                query = query.where(
+                    KnowledgeBaseDocumentModel.knowledge_base_id == knowledge_base_id
+                )
 
             result = await session.execute(query)
             return result.scalars().first()
@@ -161,6 +171,7 @@ class KnowledgeBaseClient(BaseDBClient):
         processing_status: Optional[str] = None,
         limit: int = 100,
         offset: int = 0,
+        knowledge_base_id: Optional[int] = None,
     ) -> List[KnowledgeBaseDocumentModel]:
         """Get all documents for an organization.
 
@@ -182,6 +193,10 @@ class KnowledgeBaseClient(BaseDBClient):
             if processing_status:
                 query = query.where(
                     KnowledgeBaseDocumentModel.processing_status == processing_status
+                )
+            if knowledge_base_id is not None:
+                query = query.where(
+                    KnowledgeBaseDocumentModel.knowledge_base_id == knowledge_base_id
                 )
 
             query = (

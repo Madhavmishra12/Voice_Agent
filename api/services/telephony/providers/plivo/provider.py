@@ -546,8 +546,10 @@ class PlivoProvider(TelephonyProvider):
                 f' statusCallbackUrl="{hangup_url}" statusCallbackMethod="POST"'
             )
 
+        from api.services.telephony.providers.plivo.ringback import preanswer_xml
+
         plivo_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<Response>
+<Response>{preanswer_xml(backend_endpoint)}
     <Stream bidirectional="true" keepCallAlive="true" contentType="audio/x-mulaw;rate=8000"{hangup_callback_attr}>{websocket_url}</Stream>
 </Response>"""
         return Response(content=plivo_xml, media_type="application/xml")

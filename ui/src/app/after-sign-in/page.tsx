@@ -53,22 +53,31 @@ export default async function AfterSignInPage() {
             // land in the dashboard. Existing workspaces with workflows keep
             // their normal destination; partially completed setup resumes at
             // its last saved step.
-            if (countResponse.data?.total === 0) {
-                const setupResponse = await getOrganizationSetupOnboardingApiV1OrganizationsSetupOnboardingGet({
-                    headers: {
-                        Authorization: `Bearer ${accessToken}`,
-                    },
-                });
-
-                if (!setupResponse.data?.completed_at) {
-                    logger.debug('[AfterSignInPage] Redirecting to first-run setup');
-                    redirect('/onboarding/setup');
-                }
+            // A restarted or half-finished setup also resumes, even when
+            // the workspace already has agents.
+            const setupResponse = await getOrganizationSetupOnboardingApiV1OrganizationsSetupOnboardingGet({
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+            });
+            const setup = setupResponse.data as
+                | (NonNullable<typeof setupResponse.data> & { restarted_at?: string | null })
+                | undefined;
+            const setupInProgress = Boolean(
+                setup && (
+                    setup.restarted_at ||
+                    (setup.current_step ?? 1) > 1 ||
+                    (setup.completed_steps?.length ?? 0) > 0
+                ),
+            );
+            if (setup && !setup.completed_at && (countResponse.data?.total === 0 || setupInProgress)) {
+                logger.debug('[AfterSignInPage] Redirecting to first-run setup');
+                redirect('/onboarding/setup');
             }
 
             if (countResponse.data && countResponse.data.active > 0) {
-                logger.debug('[AfterSignInPage] Redirecting to /workflow - user has workflows');
-                redirect('/workflow');
+                logger.debug('[AfterSignInPage] Redirecting to /overview - user has workflows');
+                redirect('/overview');
             } else {
                 logger.debug('[AfterSignInPage] Redirecting to /workflow/create - no workflows found');
                 redirect('/workflow/create');

@@ -37,9 +37,12 @@ from api.services.pipecat.realtime.conversation import (
 )
 from api.services.pipecat.realtime.static_greeting import format_static_greeting_prompt
 from pipecat.frames.frames import (
+    Frame,
     FunctionCallFromLLM,
+    InputDTMFFrame,
 )
 from pipecat.processors.aggregators.llm_context import LLMContext
+from pipecat.processors.frame_processor import FrameDirection
 from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService
 from pipecat.utils.tracing.service_decorators import traced_gemini_live
 
@@ -59,6 +62,27 @@ class DograhGeminiLiveLLMService(RealtimeConversationMixin, GeminiLiveLLMService
     # seeded contexts. Mirrors the non-realtime ``DograhGoogleLLMService`` fix;
     # ``DograhGeminiLiveVertexLLMService`` inherits this via MRO.
     adapter_class = DograhGeminiLiveJSONSchemaAdapter
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        if isinstance(frame, InputDTMFFrame):
+            # Keypad presses never reach Gemini as audio. Tell the model as a
+            # caller turn so prompts like "press 1 for Hindi" work.
+            await self._send_keypad_press(frame)
+        await super().process_frame(frame, direction)
+
+    async def _send_keypad_press(self, frame: InputDTMFFrame) -> None:
+        digit = getattr(frame.button, "value", frame.button)
+        if not self._session:
+            logger.debug(f"{self}: keypad press {digit} before the session opened")
+            return
+        await self._create_single_response(
+            [
+                {
+                    "role": "user",
+                    "content": f"[The caller pressed {digit} on their phone keypad]",
+                }
+            ]
+        )
 
     @property
     def opening_input_ready(self) -> bool:

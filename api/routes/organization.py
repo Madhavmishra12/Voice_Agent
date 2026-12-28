@@ -77,6 +77,7 @@ from api.services.organization_preferences import (
 from api.services.organization_setup_onboarding import (
     complete_setup_onboarding,
     get_setup_onboarding_state,
+    restart_setup_onboarding,
     update_setup_onboarding_state,
 )
 from api.services.pipecat.tracing_config import normalize_langfuse_host
@@ -245,6 +246,16 @@ async def finish_organization_setup_onboarding(
             await complete_setup_onboarding(user.selected_organization_id)
         ).completed_at
     )
+
+
+@router.post(
+    "/setup-onboarding/restart", response_model=OrganizationSetupOnboardingState
+)
+async def restart_organization_setup_onboarding(
+    user: UserModel = Depends(get_user_with_selected_organization),
+):
+    """Clear setup progress so the next sign-in opens the wizard at step 1."""
+    return await restart_setup_onboarding(user.selected_organization_id)
 
 
 class ScriptTextResponse(BaseModel):

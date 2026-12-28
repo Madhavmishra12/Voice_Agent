@@ -1742,6 +1742,14 @@ export type DocumentResponseSchema = {
      */
     id: number;
     /**
+     * Knowledge Base Uuid
+     */
+    knowledge_base_uuid?: string | null;
+    /**
+     * Knowledge Base Name
+     */
+    knowledge_base_name?: string | null;
+    /**
      * Document Uuid
      */
     document_uuid: string;
@@ -3863,6 +3871,12 @@ export type PresignedUploadUrlResponse = {
  * Request schema for triggering document processing.
  */
 export type ProcessDocumentRequestSchema = {
+    /**
+     * Knowledge Base Uuid
+     *
+     * Knowledge base to add the document to
+     */
+    knowledge_base_uuid?: string | null;
     /**
      * Document Uuid
      *
@@ -15717,6 +15731,12 @@ export type ListDocumentsApiV1KnowledgeBaseDocumentsGetData = {
          * Offset
          */
         offset?: number;
+        /**
+         * Knowledge Base Uuid
+         *
+         * Only documents in this knowledge base
+         */
+        knowledge_base_uuid?: string | null;
     };
     url: '/api/v1/knowledge-base/documents';
 };

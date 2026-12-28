@@ -345,7 +345,7 @@ async def test_recovery_finds_runs_after_extraction_but_before_integrations(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "failed_step", ["disposition", "integrations", "billing", "pbx"]
+    "failed_step", ["disposition", "orders", "integrations", "billing", "pbx"]
 )
 async def test_recovery_retries_only_failed_steps(
     completion_db, monkeypatch, failed_step
@@ -355,10 +355,12 @@ async def test_recovery_retries_only_failed_steps(
     monkeypatch.setattr(workflow_completion, "db_client", client)
     monkeypatch.setattr(workflow_completion, "run_final_extraction", AsyncMock())
     operations = {
-        step: AsyncMock() for step in ("disposition", "integrations", "billing", "pbx")
+        step: AsyncMock()
+        for step in ("disposition", "orders", "integrations", "billing", "pbx")
     }
     monkeypatch.setattr(client, "add_call_disposition_code", operations["disposition"])
     for step, function in (
+        ("orders", "capture_order_for_run"),
         ("integrations", "run_integrations_post_workflow_run"),
         ("billing", "report_completed_workflow_run_platform_usage"),
         ("pbx", "sync_external_pbx_call_record"),

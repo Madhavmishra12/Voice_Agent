@@ -3,7 +3,7 @@
 import { Loader2, Megaphone, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import { getWorkflowsSummaryApiV1WorkflowSummaryGet } from "@/client/sdk.gen";
 import { type CampaignInput, type ChannelCampaign, channelCampaignApi, type ChannelConnection, channelTitle, objectiveTitle, STATUS_STYLES, totals } from "@/components/channel-campaigns/api";
@@ -23,6 +23,8 @@ function ChannelCampaigns() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab") === "connections" ? "connections" : "campaigns";
+  const channelFilter = searchParams.get("channel");
+  const channelLabel = channelFilter === "whatsapp" ? "WhatsApp" : channelFilter === "bulk_email" ? "Email" : channelFilter === "bulk_sms" ? "SMS" : null;
 
   const [campaigns, setCampaigns] = useState<ChannelCampaign[]>([]);
   const [channels, setChannels] = useState<ChannelConnection[]>([]);
@@ -50,18 +52,30 @@ function ChannelCampaigns() {
     setLoading(true);
     void load().finally(() => setLoading(false));
     void crmApi.listContacts(getAccessToken, { limit: 1 }).then((data) => setStages(data.stages)).catch(() => setStages([]));
-    void getWorkflowsSummaryApiV1WorkflowSummaryGet({}).then((response) => setAgents(response.data?.map((workflow) => ({ id: workflow.id, name: workflow.name })) ?? []));
+    void getWorkflowsSummaryApiV1WorkflowSummaryGet({ query: { status: "active" } }).then((response) => setAgents(response.data?.map((workflow) => ({ id: workflow.id, name: workflow.name })) ?? []));
   }, [authLoading, user, load, getAccessToken]);
 
-  const setTab = (next: "campaigns" | "connections") =>
-    router.replace(next === "campaigns" ? pathname : `${pathname}?tab=connections`, { scroll: false });
+  const whatsappQr = useMemo(() => ({
+    start: () => channelCampaignApi.whatsappQrStart(getAccessToken),
+    status: () => channelCampaignApi.whatsappQrStatus(getAccessToken),
+    onLinked: () => void load(),
+  }), [getAccessToken, load]);
+
+  const setTab = (next: "campaigns" | "connections") => {
+    const params = new URLSearchParams();
+    if (channelFilter) params.set("channel", channelFilter);
+    if (next === "connections") params.set("tab", "connections");
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+  const visibleCampaigns = channelFilter ? campaigns.filter((campaign) => campaign.channels.includes(channelFilter as never)) : campaigns;
 
   const connected = new Set(channels.filter((channel) => channel.connected).map((channel) => channel.id));
 
   return (
     <PageLayout
-      title="Campaigns"
-      description="Reach leads by voice, WhatsApp, email, SMS, Facebook, Instagram and X."
+      title={channelLabel ? `${channelLabel} Agent` : "Campaigns"}
+      description={channelLabel ? `${channelLabel} campaigns to your CRM leads, and the ${channelLabel} connection they send from.` : "Reach leads by voice, WhatsApp, email, SMS, Facebook, Instagram and LinkedIn."}
       actions={<Button onClick={() => setFormOpen(true)}><Plus className="mr-1 h-4 w-4" />New campaign</Button>}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -83,18 +97,21 @@ function ChannelCampaigns() {
         <ConnectionsPanel
           channels={channels}
           onSave={async (channel, body) => { await channelCampaignApi.saveChannel(getAccessToken, channel, body); await load(); }}
+          onCheck={(channel) => channelCampaignApi.checkChannel(getAccessToken, channel)}
+          whatsappQr={whatsappQr}
+          onTest={(channel, body) => channelCampaignApi.testChannel(getAccessToken, channel, body)}
           onDisconnect={async (channel) => { try { await channelCampaignApi.disconnectChannel(getAccessToken, channel); await load(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not disconnect."); } }}
         />
-      ) : campaigns.length === 0 ? (
+      ) : visibleCampaigns.length === 0 ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-border py-20 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary"><Megaphone className="h-7 w-7" /></span>
-          <p className="mt-4 font-semibold">No messaging campaigns yet</p>
+          <p className="mt-4 font-semibold">{channelLabel ? `No ${channelLabel} campaigns yet` : "No messaging campaigns yet"}</p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">Create a campaign to message your CRM leads and post to your social accounts.</p>
           <Button className="mt-5" onClick={() => setFormOpen(true)}><Plus className="mr-1 h-4 w-4" />New campaign</Button>
         </div>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
-          {campaigns.map((campaign) => {
+          {visibleCampaigns.map((campaign) => {
             const sum = totals(campaign.stats);
             const total = sum.pending + sum.sent + sum.failed;
             const missing = campaign.channels.filter((id) => id !== "voice_call" && !connected.has(id as never));

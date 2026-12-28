@@ -58,6 +58,7 @@ REDIS_SETTINGS = RedisSettings(
     ssl_check_hostname=False if use_ssl else None,
 )
 
+from api.tasks.automations import run_automation
 from api.tasks.campaign_tasks import (
     process_campaign_batch,
     sync_campaign_source,
@@ -91,6 +92,7 @@ class WorkerSettings:
         complete_inactive_text_chat_session,
         finalize_completed_text_chat,
         func(process_channel_campaign, timeout=600),
+        func(run_automation, timeout=300),
     ]
     cron_jobs = [
         # Resume running multi-channel campaigns: a contact window opened, a new

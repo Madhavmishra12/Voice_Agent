@@ -79,6 +79,7 @@ export function LeadFormsProvider({ children }: { children: ReactNode }) {
 
         const setupHasProgress = Boolean(
           setup.data && (
+            Boolean((setup.data as { restarted_at?: string | null }).restarted_at) ||
             (setup.data.current_step ?? 1) > 1 ||
             (setup.data.completed_steps?.length ?? 0) > 0 ||
             Object.keys(setup.data.answers ?? {}).length > 0

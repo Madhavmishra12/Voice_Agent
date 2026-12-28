@@ -70,7 +70,7 @@ export const ONBOARDING_MIGRATION_OPTIONS = [
 export const ONBOARDING_HEARD_OPTIONS = [
   { value: "github", label: "GitHub" },
   { value: "search_engine", label: "Search engine" },
-  { value: "social_media", label: "Social media (Twitter, LinkedIn)" },
+  { value: "social_media", label: "Social media (LinkedIn, Instagram)" },
   { value: "youtube", label: "YouTube" },
   { value: "ai_tool", label: "AI tool (ChatGPT, Claude)" },
   { value: "referral", label: "Someone told me about it" },

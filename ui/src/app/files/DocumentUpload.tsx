@@ -15,16 +15,17 @@ import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import logger from '@/lib/logger';
 
-import ExternalProcessingNotice from './ExternalProcessingNotice';
 
 interface DocumentUploadProps {
   onUploadSuccess: () => void;
+  /** Knowledge base the uploaded file joins. */
+  knowledgeBaseUuid?: string;
 }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const ACCEPTED_FILE_TYPES = ['.pdf', '.docx', '.txt', '.json', '.md'];
+const ACCEPTED_FILE_TYPES = ['.pdf', '.docx', '.txt', '.csv', '.json', '.md'];
 
-export default function DocumentUpload({ onUploadSuccess }: DocumentUploadProps) {
+export default function DocumentUpload({ onUploadSuccess, knowledgeBaseUuid }: DocumentUploadProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [retrievalMode, setRetrievalMode] = useState<string>('full_document');
   const [uploading, setUploading] = useState(false);
@@ -110,6 +111,7 @@ export default function DocumentUpload({ onUploadSuccess }: DocumentUploadProps)
           document_uuid: uploadData.document_uuid,
           s3_key: uploadData.s3_key,
           retrieval_mode: retrievalMode,
+          ...(knowledgeBaseUuid ? { knowledge_base_uuid: knowledgeBaseUuid } : {}),
         },
       });
 
@@ -166,7 +168,6 @@ export default function DocumentUpload({ onUploadSuccess }: DocumentUploadProps)
   if (selectedFile && !uploading) {
     return (
       <div className="space-y-4">
-        <ExternalProcessingNotice />
         {/* Selected file info */}
         <div className="flex items-center gap-3 p-3 border rounded-lg bg-muted/30">
           <FileText className="w-8 h-8 text-primary flex-shrink-0" />
@@ -228,7 +229,6 @@ export default function DocumentUpload({ onUploadSuccess }: DocumentUploadProps)
 
   return (
     <div className="space-y-4">
-      <ExternalProcessingNotice />
       <input
         ref={fileInputRef}
         type="file"

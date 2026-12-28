@@ -1,5 +1,7 @@
 from api.db.agent_trigger_client import AgentTriggerClient
 from api.db.api_key_client import APIKeyClient
+from api.db.automation_client import AutomationClient
+from api.db.business_client import BusinessClient
 from api.db.campaign_client import CampaignClient
 from api.db.channel_campaign_client import ChannelCampaignClient
 from api.db.crm_client import CRMClient
@@ -7,7 +9,9 @@ from api.db.embed_token_client import EmbedTokenClient
 from api.db.folder_client import FolderClient
 from api.db.integration_client import IntegrationClient
 from api.db.knowledge_base_client import KnowledgeBaseClient
+from api.db.knowledge_base_collection_client import KnowledgeBaseCollectionClient
 from api.db.model_connection_client import ModelConnectionClient
+from api.db.order_client import OrderClient
 from api.db.organization_client import OrganizationClient
 from api.db.organization_configuration_client import OrganizationConfigurationClient
 from api.db.organization_usage_client import OrganizationUsageClient
@@ -19,6 +23,7 @@ from api.db.tool_client import ToolClient
 from api.db.user_client import UserClient
 from api.db.webhook_credential_client import WebhookCredentialClient
 from api.db.webhook_delivery_client import WebhookDeliveryClient
+from api.db.whatsapp_message_client import WhatsAppMessageClient
 from api.db.workflow_client import WorkflowClient
 from api.db.workflow_completion_client import WorkflowCompletionClient
 from api.db.workflow_recording_client import WorkflowRecordingClient
@@ -41,6 +46,9 @@ class DBClient(
     WorkflowTemplateClient,
     CampaignClient,
     CRMClient,
+    BusinessClient,
+    OrderClient,
+    AutomationClient,
     ChannelCampaignClient,
     ReportsClient,
     APIKeyClient,
@@ -50,6 +58,8 @@ class DBClient(
     WebhookDeliveryClient,
     ToolClient,
     KnowledgeBaseClient,
+    KnowledgeBaseCollectionClient,
+    WhatsAppMessageClient,
     WorkflowRecordingClient,
     TelephonyConfigurationClient,
     TelephonyPhoneNumberClient,

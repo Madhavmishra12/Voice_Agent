@@ -3,23 +3,27 @@
 import {
   AlertTriangle,
   ArrowUpCircle,
-  AudioLines,
   BarChart3,
+  Bot,
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Database,
-  FileText,
+  Contact,
+  GitBranch,
   Home,
+  Library,
   LogOut,
   type LucideIcon,
-  Megaphone,
+  Mail,
   MessageCircle,
-  Phone,
+  MessageSquareText,
+  Package,
   PhoneCall,
+  PhoneOutgoing,
+  ReceiptText,
   Settings,
-  Users,
-  Workflow,
+  ShoppingBag,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -27,6 +31,7 @@ import React from "react";
 
 import { BrandLogo } from "@/components/BrandLogo";
 import { SidebarTeamSwitcher } from "@/components/layout/SidebarTeamSwitcher";
+import { SidebarUsageCard } from "@/components/layout/SidebarUsageCard";
 import { SupportChatDialog } from "@/components/layout/SupportChatDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,11 +47,13 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   SidebarTrigger,
   useSidebar,
@@ -63,88 +70,107 @@ type SidebarNavItem = {
   title: string;
   url: string;
   icon: LucideIcon;
+  badge?: string;
   showsTelephonyWarning?: boolean;
-};
-
-type SidebarNavSection = {
-  label?: string;
-  items: SidebarNavItem[];
+  children?: { title: string; url: string; showsTelephonyWarning?: boolean }[];
 };
 
 const TELEPHONY_WARNING_COPY = "Action required";
 
-const NAV_SECTIONS: SidebarNavSection[] = [
+// Pages kept in the app but taken out of the menu for now. Remove a URL here
+// to show its menu item again.
+const HIDDEN_NAV_URLS = new Set(["/quotes", "/agentic-ai", "/files"]);
+
+const ALL_NAV_ITEMS: SidebarNavItem[] = [
+  { title: "Home", url: "/overview", icon: Home },
+  { title: "Lead Management", url: "/crm", icon: Contact },
+  { title: "Orders", url: "/orders", icon: ShoppingBag },
+  { title: "Menu", url: "/products", icon: Package },
+  { title: "Dialer", url: "/dialer", icon: PhoneCall },
+  { title: "Quote & Invoice", url: "/quotes", icon: ReceiptText },
   {
-    items: [
-      {
-        title: "Overview",
-        url: "/overview",
-        icon: Home,
-      },
+    title: "Calling Agent",
+    url: "/campaigns",
+    icon: PhoneOutgoing,
+    showsTelephonyWarning: true,
+    children: [
+      { title: "Voice campaigns", url: "/campaigns" },
+      { title: "Call history", url: "/usage" },
+      { title: "Recordings", url: "/recordings" },
+      { title: "Transcripts", url: "/transcripts" },
+      { title: "Telephony", url: "/telephony-configurations", showsTelephonyWarning: true },
     ],
   },
   {
-    label: "BUILD",
-    items: [
-      {
-        title: "CRM",
-        url: "/crm",
-        icon: Users,
-      },
-      {
-        title: "Voice Agents",
-        url: "/workflow",
-        icon: Workflow,
-      },
-      {
-        title: "Campaigns",
-        url: "/campaigns",
-        icon: Megaphone,
-      },
-      {
-        title: "Telephony",
-        url: "/telephony-configurations",
-        icon: Phone,
-        showsTelephonyWarning: true,
-      },
-      {
-        title: "Files",
-        url: "/files",
-        icon: Database,
-      },
-      {
-        title: "Recordings",
-        url: "/recordings",
-        icon: AudioLines,
-      },
-      {
-        title: "Transcripts",
-        url: "/transcripts",
-        icon: FileText,
-      },
+    title: "WhatsApp Agent",
+    url: "/campaigns/channels?channel=whatsapp",
+    icon: MessageCircle,
+    children: [
+      { title: "Inbox", url: "/whatsapp" },
+      { title: "WhatsApp campaigns", url: "/campaigns/channels?channel=whatsapp" },
+      { title: "Connection", url: "/campaigns/channels?channel=whatsapp&tab=connections" },
     ],
   },
   {
-    label: "ANALYZE",
-    items: [
-      {
-        title: "LBS Feedback",
-        url: "/call-analytics",
-        icon: BarChart3,
-      },
-      {
-        title: "Daily Reports",
-        url: "/reports",
-        icon: CalendarDays,
-      },
-      {
-        title: "All Calls",
-        url: "/usage",
-        icon: PhoneCall,
-      },
+    title: "SMS Agent",
+    url: "/campaigns/channels?channel=bulk_sms",
+    icon: MessageSquareText,
+    children: [
+      { title: "Inbox", url: "/sms" },
+      { title: "SMS campaigns", url: "/campaigns/channels?channel=bulk_sms" },
+      { title: "Connection", url: "/campaigns/channels?channel=bulk_sms&tab=connections" },
     ],
   },
+  {
+    title: "Email Agent",
+    url: "/campaigns/channels?channel=bulk_email",
+    icon: Mail,
+    children: [
+      { title: "Inbox", url: "/email" },
+      { title: "Email campaigns", url: "/campaigns/channels?channel=bulk_email" },
+      { title: "All messaging", url: "/campaigns/channels" },
+      { title: "Connection", url: "/campaigns/channels?channel=bulk_email&tab=connections" },
+    ],
+  },
+  {
+    title: "Analytics",
+    url: "/reports",
+    icon: BarChart3,
+    children: [
+      { title: "Daily reports", url: "/reports" },
+      { title: "Call feedback", url: "/call-analytics" },
+    ],
+  },
+  { title: "Calendar", url: "/calendar", icon: CalendarDays },
+  { title: "Agentic AI", url: "/agentic-ai", icon: GitBranch },
+  { title: "AI Agents", url: "/workflow", icon: Bot },
+  { title: "Knowledge Base", url: "/files", icon: Library },
 ];
+
+const NAV_ITEMS = ALL_NAV_ITEMS.filter((item) => !HIDDEN_NAV_URLS.has(item.url));
+
+function splitUrl(url: string) {
+  const [path, query = ""] = url.split("?");
+  return { path, params: new URLSearchParams(query) };
+}
+
+/** The single most specific nav URL matching the current location. */
+function bestMatch(pathname: string, search: string): string | null {
+  const current = new URLSearchParams(search);
+  const urls = NAV_ITEMS.flatMap((item) => [item.url, ...(item.children ?? []).map((c) => c.url)]);
+  let best: string | null = null;
+  let bestScore = -1;
+  for (const url of urls) {
+    const { path, params } = splitUrl(url);
+    if (pathname !== path && !pathname.startsWith(`${path}/`)) continue;
+    let ok = true;
+    params.forEach((value, key) => { if (current.get(key) !== value) ok = false; });
+    if (!ok) continue;
+    const score = path.length * 10 + Array.from(params.keys()).length;
+    if (score > bestScore) { bestScore = score; best = url; }
+  }
+  return best;
+}
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -171,7 +197,19 @@ export function AppSidebar() {
     { enabled: config?.deploymentMode === "oss" },
   );
 
-  const isActive = (path: string) => pathname.startsWith(path);
+  // Query-aware active state (WhatsApp/Email views share one route). Read
+  // from window to avoid a Suspense boundary around useSearchParams.
+  const [search, setSearch] = React.useState("");
+  React.useEffect(() => {
+    const sync = () => setSearch(window.location.search);
+    sync();
+    const timer = window.setInterval(sync, 500);
+    return () => window.clearInterval(timer);
+  }, [pathname]);
+  const activeUrl = bestMatch(pathname, search);
+  const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>({});
+  const isGroupOpen = (item: SidebarNavItem) =>
+    openGroups[item.title] ?? (item.children ?? []).some((child) => child.url === activeUrl);
 
   const handleMobileNavClick = () => {
     if (isMobile) {
@@ -180,7 +218,11 @@ export function AppSidebar() {
   };
 
   const SidebarLink = ({ item }: { item: SidebarNavItem }) => {
-    const isItemActive = isActive(item.url);
+    const isItemActive =
+      activeUrl === item.url ||
+      (item.children ?? []).some((child) => child.url === activeUrl);
+    const hasChildren = Boolean(item.children?.length) && !isCollapsed;
+    const open = hasChildren && isGroupOpen(item);
     const Icon = item.icon;
     const showWarningDot = item.showsTelephonyWarning && hasTelephonyWarning;
     const tooltip = {
@@ -215,7 +257,15 @@ export function AppSidebar() {
       >
         <Link
           href={item.url}
-          onClick={handleMobileNavClick}
+          onClick={(event) => {
+            if (hasChildren) {
+              event.preventDefault();
+              setOpenGroups((prev) => ({ ...prev, [item.title]: !open }));
+              return;
+            }
+            handleMobileNavClick();
+          }}
+          aria-expanded={hasChildren ? open : undefined}
           className={cn("relative", isCollapsed && "justify-center")}
           translate="no"
         >
@@ -237,7 +287,15 @@ export function AppSidebar() {
           >
             {item.title}
           </span>
-          {showWarningDot && (
+          {item.badge && !isCollapsed && (
+            <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-[9px] font-bold tracking-wider text-primary">
+              {item.badge}
+            </span>
+          )}
+          {hasChildren && (
+            <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} />
+          )}
+          {showWarningDot && !hasChildren && (
             isCollapsed ? (
               warningIndicator
             ) : (
@@ -370,31 +428,41 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className={cn("notranslate", isCollapsed && "px-0")} translate="no">
-        {NAV_SECTIONS.map((section, index) => (
-          <SidebarGroup
-            key={section.label ?? "overview"}
-            className={index === 0 ? "mt-2" : "mt-6"}
-          >
-            {section.label && (
-              <SidebarGroupLabel
-                className={cn(
-                  "notranslate text-xs font-semibold uppercase tracking-wider text-muted-foreground",
-                  isCollapsed && "hidden"
+        <SidebarGroup className="mt-2">
+          <SidebarMenu>
+            {NAV_ITEMS.map((item) => (
+              <SidebarMenuItem key={item.title}>
+                <SidebarLink item={item} />
+                {item.children && !isCollapsed && isGroupOpen(item) && (
+                  <SidebarMenuSub>
+                    {item.children.map((child) => {
+                      const childActive = activeUrl === child.url;
+                      return (
+                        <SidebarMenuSubItem key={child.url}>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={childActive}
+                            className={cn(
+                              "rounded-lg hover:bg-accent hover:text-accent-foreground",
+                              childActive && "bg-cta/15 font-medium text-foreground"
+                            )}
+                          >
+                            <Link href={child.url} onClick={handleMobileNavClick} translate="no">
+                              <span className="truncate">{child.title}</span>
+                              {child.showsTelephonyWarning && hasTelephonyWarning && (
+                                <AlertTriangle aria-label="Action required" className="ml-auto h-3 w-3 text-warning" />
+                              )}
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      );
+                    })}
+                  </SidebarMenuSub>
                 )}
-                translate="no"
-              >
-                {section.label}
-              </SidebarGroupLabel>
-            )}
-            <SidebarMenu>
-              {section.items.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarLink item={item} />
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter
@@ -402,6 +470,7 @@ export function AppSidebar() {
         translate="no"
       >
         <div className="space-y-2">
+          {!isCollapsed && <SidebarUsageCard />}
           {provider !== "stack" && (
             <div
               className={cn(

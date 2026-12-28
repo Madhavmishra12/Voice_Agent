@@ -123,6 +123,90 @@ class ReportsClient(BaseDBClient):
                 for row in result.all()
             ]
 
+    async def get_dashboard_runs(
+        self,
+        organization_id: int,
+        start_utc: datetime,
+        end_utc: datetime,
+    ) -> List[Dict[str, Any]]:
+        """Fetch compact per-call fields across every workflow of an organization."""
+        voice_modes = (
+            *WORKFLOW_RUN_MODES_BY_CHANNEL[WorkflowRunChannel.TELEPHONY.value],
+            *WORKFLOW_RUN_MODES_BY_CHANNEL[WorkflowRunChannel.WEB.value],
+        )
+        async with self.async_session() as session:
+            query = (
+                select(
+                    WorkflowRunModel.id,
+                    WorkflowRunModel.workflow_id,
+                    WorkflowModel.name.label("workflow_name"),
+                    WorkflowRunModel.created_at,
+                    WorkflowRunModel.is_completed,
+                    WorkflowRunModel.call_type,
+                    WorkflowRunModel.mode,
+                    WorkflowRunModel.gathered_context["mapped_call_disposition"]
+                    .as_string()
+                    .label("disposition"),
+                    WorkflowRunModel.usage_info["call_duration_seconds"]
+                    .as_string()
+                    .label("duration_seconds"),
+                )
+                .select_from(WorkflowRunModel)
+                .join(WorkflowModel, WorkflowRunModel.workflow_id == WorkflowModel.id)
+                .where(
+                    WorkflowModel.organization_id == organization_id,
+                    WorkflowRunModel.mode.in_(voice_modes),
+                    WorkflowRunModel.created_at >= start_utc,
+                    WorkflowRunModel.created_at < end_utc,
+                )
+                .order_by(WorkflowRunModel.created_at.desc())
+            )
+            result = await session.execute(query)
+            return [dict(row._mapping) for row in result.all()]
+
+    async def list_recent_phone_calls(
+        self, organization_id: int, limit: int = 25
+    ) -> List[Dict[str, Any]]:
+        """Most recent telephony calls of an organization, newest first."""
+        phone_modes = WORKFLOW_RUN_MODES_BY_CHANNEL[WorkflowRunChannel.TELEPHONY.value]
+        async with self.async_session() as session:
+            result = await session.execute(
+                select(
+                    WorkflowRunModel.id,
+                    WorkflowRunModel.workflow_id,
+                    WorkflowModel.name.label("workflow_name"),
+                    WorkflowRunModel.created_at,
+                    WorkflowRunModel.is_completed,
+                    WorkflowRunModel.call_type,
+                    WorkflowRunModel.initial_context["called_number"]
+                    .as_string()
+                    .label("called_number"),
+                    WorkflowRunModel.initial_context["caller_number"]
+                    .as_string()
+                    .label("caller_number"),
+                    WorkflowRunModel.initial_context["customer_name"]
+                    .as_string()
+                    .label("customer_name"),
+                    WorkflowRunModel.initial_context["triggered_by"]
+                    .as_string()
+                    .label("triggered_by"),
+                    WorkflowRunModel.gathered_context["mapped_call_disposition"]
+                    .as_string()
+                    .label("disposition"),
+                    WorkflowRunModel.usage_info["call_duration_seconds"]
+                    .as_string()
+                    .label("duration_seconds"),
+                )
+                .join(WorkflowModel, WorkflowRunModel.workflow_id == WorkflowModel.id)
+                .where(
+                    WorkflowModel.organization_id == organization_id,
+                    WorkflowRunModel.mode.in_(phone_modes),
+                )
+                .order_by(WorkflowRunModel.created_at.desc())
+                .limit(limit)
+            )
+            return [dict(row._mapping) for row in result.all()]
+
     async def get_workflow_runs_for_daily_report(
         self,
         organization_id: int,

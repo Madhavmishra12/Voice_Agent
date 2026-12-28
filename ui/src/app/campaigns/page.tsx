@@ -94,7 +94,7 @@ export default function CampaignsPage() {
     };
 
     return (
-        <PageLayout title="Campaigns" description="Reach leads by voice, WhatsApp, email, SMS, Facebook, Instagram and X.">
+        <PageLayout title="Campaigns" description="Reach leads by voice, WhatsApp, email, SMS, Facebook, Instagram and LinkedIn.">
             <CampaignsSwitcher active="voice" />
             <PageSection title="All Campaigns" description="View and manage your campaigns"
                 actions={<Button onClick={handleCreateCampaign}><Plus className="h-4 w-4" />Create Campaign</Button>}>

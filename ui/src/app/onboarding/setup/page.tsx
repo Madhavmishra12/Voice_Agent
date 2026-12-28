@@ -103,7 +103,7 @@ const CONTACT_CHANNELS: ContactChannel[] = [
   { id: "bulk_sms", title: "Bulk SMS", description: "Send text-message campaigns to selected leads" },
   { id: "facebook", title: "Facebook", description: "Page posts, ads and Messenger leads", social: { field: "facebook_page", label: "Facebook Page URL", placeholder: "facebook.com/yourbusiness" } },
   { id: "instagram", title: "Instagram", description: "Posts, reels, ads and DM leads", social: { field: "instagram_handle", label: "Instagram handle", placeholder: "@yourbusiness" } },
-  { id: "x", title: "X (Twitter)", description: "Posts and DM leads on X", social: { field: "x_handle", label: "X handle", placeholder: "@yourbusiness" } },
+  { id: "linkedin", title: "LinkedIn", description: "Company page posts and B2B leads", social: { field: "linkedin_url", label: "LinkedIn page", placeholder: "linkedin.com/company/yourbusiness" } },
 ];
 
 const CAMPAIGN_OBJECTIVES = [
@@ -121,7 +121,7 @@ const CAMPAIGN_AUDIENCES = [
   { id: "social_followers", title: "New leads from my social pages" },
   { id: "all_leads", title: "All leads in my CRM" },
 ];
-const X_POST_LIMIT = 280;
+const LINKEDIN_POST_LIMIT = 3000;
 
 const INDUSTRY_TYPES: Record<string, Array<{ title: string; description: string }>> = {
   "Real Estate": [
@@ -496,7 +496,7 @@ export default function ProductSetupOnboardingPage() {
     if (step === 4 && !asString(current.stages, DEFAULT_FLOW).split(/\r?\n/).some((stage) => stage.trim())) return "Add at least one funnel stage.";
     if (step === 5 && !asStringList(current.selected_channels, current.whatsapp_summaries === true ? ["voice_call", "whatsapp"] : ["voice_call"]).length) return "Choose at least one contact channel.";
     if (step === 6 && !asString(current.agent_name, "Fcoused Voice Agent").trim()) return "Give your agent a name.";
-    if (step === 5 && asStringList(current.selected_channels, ["voice_call"]).includes("x") && asString(current.message).length > X_POST_LIMIT) return `Shorten the campaign message to ${X_POST_LIMIT} characters for X, or remove X.`;
+    if (step === 5 && asStringList(current.selected_channels, ["voice_call"]).includes("linkedin") && asString(current.message).length > LINKEDIN_POST_LIMIT) return `Shorten the campaign message to ${LINKEDIN_POST_LIMIT} characters for LinkedIn, or remove LinkedIn.`;
     if (step === 8 && current.accepted_terms !== true) return "Please review and accept the terms to continue.";
     return null;
   }, [current, step]);
@@ -516,7 +516,11 @@ export default function ProductSetupOnboardingPage() {
   };
 
   const saveAndExit = async () => {
-    if (await persistStep(step)) router.push("/after-sign-in");
+    if (!(await persistStep(step))) return;
+    // Progress stays saved; this lets the member reach the dashboard for the
+    // rest of this browser session without being sent back into setup.
+    sessionStorage.setItem("fcoused-setup-save-exit", "1");
+    router.push("/overview");
   };
 
   const uploadLeadFile = async (file: File) => {
@@ -801,10 +805,10 @@ export default function ProductSetupOnboardingPage() {
           business_name: asString(answers["1"]?.business_name),
           campaign_name: asString(campaign.campaign_name),
         }));
-        router.push("/campaigns/new?onboarding=1");
-      } else {
-        router.push(`/workflow/${workflowId}?onboarding=complete`);
       }
+      // Setup ends on the dashboard; its welcome panel links to the agent,
+      // the planned campaign and the uploaded leads.
+      router.push(`/overview?welcome=1&agent=${workflowId}`);
     } catch (err) {
       if (await handleAuthFailure(err)) return;
       setError(err instanceof Error ? err.message : "Could not finish setup.");
@@ -1194,7 +1198,7 @@ export default function ProductSetupOnboardingPage() {
                       <Field label="Campaign message (optional)" htmlFor="setup-campaign-message" hint="Starting text for WhatsApp, email, SMS and social posts. Calls follow your agent's call flow and script.">
                         <Textarea id="setup-campaign-message" rows={3} maxLength={2000} value={campaignMessage} onChange={(event) => updateAnswer("message", event.target.value)} placeholder="Hi {name}, we’re helping businesses like yours…" className="border-border bg-raised text-foreground placeholder:text-muted-foreground" />
                       </Field>
-                      {selectedChannels.includes("x") && <p className={cn("text-xs", campaignMessage.length > X_POST_LIMIT ? "font-medium text-destructive" : "text-muted-foreground")}>{campaignMessage.length}/{X_POST_LIMIT} characters for X</p>}
+                      {selectedChannels.includes("linkedin") && <p className={cn("text-xs", campaignMessage.length > LINKEDIN_POST_LIMIT ? "font-medium text-destructive" : "text-muted-foreground")}>{campaignMessage.length}/{LINKEDIN_POST_LIMIT} characters for LinkedIn</p>}
                     </div>
                     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                       <Field label="Start date" htmlFor="setup-campaign-start"><Input id="setup-campaign-start" type="date" value={asString(current.start_date)} onChange={(event) => updateAnswer("start_date", event.target.value)} className="h-12 border-border bg-raised text-foreground" /></Field>
@@ -1401,7 +1405,7 @@ function renderStepHeading(step: number) {
     2: { title: "What kind of business?", subtitle: "Pick the closest fit. Everything after this is set up around it." },
     3: { title: "What should the AI learn?", subtitle: "Add a few questions and details to shape the caller’s conversations." },
     4: { title: "Map your lead funnel", subtitle: "Set the stages and details your team wants to track." },
-    5: { title: "Channels and your first campaign", subtitle: "Pick how you reach leads — calls, WhatsApp, email, SMS, Facebook, Instagram or X — and plan a draft campaign." },
+    5: { title: "Channels and your first campaign", subtitle: "Pick how you reach leads — calls, WhatsApp, email, SMS, Facebook, Instagram or LinkedIn — and plan a draft campaign." },
     6: { title: "Share a sample call flow", subtitle: "Write the opening, customer paths and next step your AI caller should follow." },
     7: { title: "Upload leads and your call script", subtitle: "Add a contact list for your campaign, and the script your agent should follow. Uploading never starts calls." },
     8: { title: "Review the terms", subtitle: "Confirm that you have permission to contact the leads you upload." },

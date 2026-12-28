@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-import { type CampaignInput, type ChannelCampaign, type ChannelId, CHANNELS, OBJECTIVES, X_POST_LIMIT } from "./api";
+import { type CampaignInput, type ChannelCampaign, type ChannelId, CHANNELS, LINKEDIN_POST_LIMIT,OBJECTIVES } from "./api";
 import { ChannelMark } from "./ChannelMark";
 
 const selectClass = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
@@ -74,7 +74,7 @@ export function CampaignFormDialog({ open, onOpenChange, campaign, stages, agent
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!form.channels.length) return setError("Choose at least one channel.");
-    if (has("x") && form.message.length > X_POST_LIMIT) return setError(`X posts are limited to ${X_POST_LIMIT} characters.`);
+    if (has("linkedin") && form.message.length > LINKEDIN_POST_LIMIT) return setError(`LinkedIn posts are limited to ${LINKEDIN_POST_LIMIT} characters.`);
     if (form.audience === "crm_stage" && !form.audience_stage) return setError("Choose a funnel stage.");
     setSaving(true);
     setError(null);
@@ -129,9 +129,9 @@ export function CampaignFormDialog({ open, onOpenChange, campaign, stages, agent
               <div className="space-y-2">
                 <Label htmlFor="cc-message">Message</Label>
                 <Textarea id="cc-message" rows={5} maxLength={4000} value={form.message} onChange={(event) => set("message", event.target.value)} placeholder={"Hi {first_name}, …"} />
-                <p className={cn("text-xs", has("x") && form.message.length > X_POST_LIMIT ? "font-medium text-destructive" : "text-muted-foreground")}>
+                <p className={cn("text-xs", has("linkedin") && form.message.length > LINKEDIN_POST_LIMIT ? "font-medium text-destructive" : "text-muted-foreground")}>
                   Use {"{name}"}, {"{first_name}"} or {"{company}"} to personalize email, SMS and WhatsApp. Social posts publish once, without personal details.
-                  {has("x") && ` · ${form.message.length}/${X_POST_LIMIT} for X`}
+                  {has("linkedin") && ` · ${form.message.length}/${LINKEDIN_POST_LIMIT} for LinkedIn`}
                 </p>
               </div>
               {(has("instagram") || has("facebook")) && <div className="space-y-2"><Label htmlFor="cc-image">Image URL{has("instagram") ? "" : " (optional)"}</Label><Input id="cc-image" type="url" maxLength={1000} value={form.image_url ?? ""} onChange={(event) => set("image_url", event.target.value || null)} placeholder="https://…/offer.jpg" /><p className="text-xs text-muted-foreground">A public image link. Instagram requires one; Facebook posts it with your message.</p></div>}
