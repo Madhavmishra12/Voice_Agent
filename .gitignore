@@ -24,6 +24,10 @@ venv/
 .playwright-mcp
 coturn/
 *.wav
+# Sound files the app plays at runtime (ambience, transfer hold ring, keypad tones)
+!/api/assets/*.wav
+!/pipecat/src/pipecat/audio/dtmf/*.wav
+!/pipecat/src/pipecat/services/aws/nova_sonic/ready.wav
 dograh_pcm_cache/
 node_modules/
 
