@@ -105,11 +105,13 @@ async def process_knowledge_base_document(
             raise Exception(f"Document {document_id} not found")
 
         # Reject duplicates (same hash already ingested for this org).
-        existing_doc = await db_client.get_document_by_hash(file_hash, organization_id)
+        existing_doc = await db_client.get_document_by_hash(
+            file_hash, organization_id, knowledge_base_id=document.knowledge_base_id
+        )
         if existing_doc and existing_doc.id != document_id:
             error_message = (
                 f"This content is identical to '{existing_doc.filename}'. "
-                f"Keep only one copy of it in the knowledge base."
+                f"Keep only one copy of it in this knowledge base."
             )
             logger.warning(
                 f"Duplicate document detected: {document_id} is duplicate of "

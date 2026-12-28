@@ -704,6 +704,20 @@ async def _run_pipeline_impl(
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
 
+    # Order-taking agents read the shop's live menu ({{catalog}}) and know a
+    # returning caller ({{customer_name}}, {{last_order}}).
+    try:
+        from api.services.orders.prompt_context import order_prompt_context
+
+        for key, value in (
+            await order_prompt_context(
+                workflow.organization_id, workflow_id, merged_call_context_vars
+            )
+        ).items():
+            merged_call_context_vars.setdefault(key, value)
+    except Exception as exc:  # noqa: BLE001 - a call must start without the menu
+        logger.warning(f"Could not load the menu for workflow {workflow_id}: {exc}")
+
     # Use the run's pinned definition for graph + configs (not the workflow's current)
     run_definition = workflow_run.definition
     run_workflow_json = run_definition.workflow_json

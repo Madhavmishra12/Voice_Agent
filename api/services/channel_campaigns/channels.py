@@ -7,12 +7,12 @@ runs through the existing telephony-backed voice campaigns.
 from dataclasses import dataclass, field
 
 DIRECT_CHANNELS = ("bulk_email", "bulk_sms", "whatsapp")
-SOCIAL_CHANNELS = ("facebook", "instagram", "x")
+SOCIAL_CHANNELS = ("facebook", "instagram", "linkedin")
 VOICE_CHANNEL = "voice_call"
 ALL_CHANNELS = (VOICE_CHANNEL, *DIRECT_CHANNELS, *SOCIAL_CHANNELS)
 CONNECTABLE_CHANNELS = (*DIRECT_CHANNELS, *SOCIAL_CHANNELS)
 
-X_POST_LIMIT = 280
+LINKEDIN_POST_LIMIT = 3000
 SMS_LIMIT = 1600
 
 
@@ -58,11 +58,28 @@ CHANNEL_SPECS: dict[str, ChannelSpec] = {
     "bulk_sms": ChannelSpec(
         "bulk_sms",
         "SMS",
-        "Twilio",
+        "Fast2SMS (India)",
         (
-            ConfigField("account_sid", "Account SID", placeholder="AC…"),
-            ConfigField("auth_token", "Auth token", secret=True),
-            ConfigField("from_number", "From number", placeholder="+14155550123"),
+            ConfigField(
+                "api_key",
+                "Fast2SMS API key",
+                secret=True,
+                help="Fast2SMS dashboard → Dev API → copy the API key.",
+            ),
+            ConfigField(
+                "sender_id",
+                "DLT sender ID",
+                required=False,
+                placeholder="GROWQR",
+                help="Leave sender ID and template ID blank to send Quick SMS (no DLT needed, numeric sender). Fill both once your DLT registration is approved.",
+            ),
+            ConfigField(
+                "dlt_message_id",
+                "DLT message (template) ID",
+                required=False,
+                placeholder="171234",
+                help="From Fast2SMS → DLT Manager. In DLT mode the campaign message is the template's variable values separated by |, e.g. {first_name}|GrowQR.",
+            ),
         ),
     ),
     "whatsapp": ChannelSpec(
@@ -70,8 +87,17 @@ CHANNEL_SPECS: dict[str, ChannelSpec] = {
         "WhatsApp",
         "WhatsApp Cloud API (Meta)",
         (
-            ConfigField("phone_number_id", "Phone number ID"),
-            ConfigField("access_token", "Access token", secret=True),
+            ConfigField(
+                "phone_number_id",
+                "Phone number ID",
+                help="developers.facebook.com → your app → WhatsApp → API Setup. It is the long number under the sender phone, not the phone number itself.",
+            ),
+            ConfigField(
+                "access_token",
+                "Access token",
+                secret=True,
+                help="For a token that does not expire: business.facebook.com → Settings → System users → Generate token with whatsapp_business_messaging.",
+            ),
             ConfigField(
                 "template_name",
                 "Approved template name",
@@ -114,16 +140,22 @@ CHANNEL_SPECS: dict[str, ChannelSpec] = {
             ),
         ),
     ),
-    "x": ChannelSpec(
-        "x",
-        "X (Twitter)",
-        "X API v2",
+    "linkedin": ChannelSpec(
+        "linkedin",
+        "LinkedIn",
+        "LinkedIn Posts API",
         (
             ConfigField(
+                "author_urn",
+                "Author URN",
+                placeholder="urn:li:organization:12345678",
+                help="Your Company Page (urn:li:organization:…) or your own profile (urn:li:person:…).",
+            ),
+            ConfigField(
                 "access_token",
-                "OAuth 2.0 user access token",
+                "Access token",
                 secret=True,
-                help="A user-context token with tweet.write scope.",
+                help="An OAuth token with w_organization_social (Company Page) or w_member_social (profile) permission.",
             ),
         ),
     ),
@@ -163,6 +195,9 @@ def merge_config(channel: str, existing: dict, incoming: dict) -> dict:
 
 
 def missing_fields(channel: str, config: dict) -> list[str]:
+    # A WhatsApp linked by QR code needs none of the Cloud API fields.
+    if channel == "whatsapp" and (config or {}).get("mode") == "qr":
+        return []
     return [
         item.label
         for item in CHANNEL_SPECS[channel].fields

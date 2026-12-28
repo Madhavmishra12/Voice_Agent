@@ -8,6 +8,7 @@ from api.db import db_client
 from api.db.models import UserModel
 from api.enums import OrganizationConfigurationKey
 from api.services.auth.depends import get_user_with_selected_organization
+from api.services.automations.engine import contact_event, emit_automation_event
 
 router = APIRouter(prefix="/crm", tags=["CRM"])
 DEFAULT_STAGES = ["New", "Contacted", "Qualified", "Won", "Lost"]
@@ -213,6 +214,7 @@ async def create_contact(
         source="manual",
         notes=request.notes,
     )
+    await emit_automation_event(organization_id, "lead_created", contact_event(contact))
     return CRMContactResponse.model_validate(contact).model_copy(
         update={"owner_email": user.email}
     )
@@ -257,6 +259,16 @@ async def update_contact(
     contact = await db_client.update_crm_contact(contact_id, organization_id, **changes)
     if contact is None:
         raise HTTPException(status_code=404, detail="Contact not found.")
+    if "stage" in changes and changes["stage"] != current.stage:
+        await emit_automation_event(
+            organization_id,
+            "lead_stage_changed",
+            {
+                **contact_event(contact),
+                "from_stage": current.stage,
+                "to_stage": contact.stage,
+            },
+        )
     owner_emails = await db_client.get_crm_owner_emails(
         [contact.owner_user_id] if contact.owner_user_id else []
     )

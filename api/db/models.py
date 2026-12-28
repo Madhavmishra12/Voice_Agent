@@ -56,6 +56,8 @@ class UserModel(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
     provider_id = Column(String, unique=True, index=True, nullable=False)
+    # Display name given at sign-up; shown in the dashboard greeting.
+    name = Column(String(120), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
     workflows = relationship("WorkflowModel", back_populates="user")
     selected_organization_id = Column(
@@ -1570,6 +1572,93 @@ class ToolModel(Base):
     )
 
 
+class WhatsAppMessageModel(Base):
+    """One conversation message on a channel (WhatsApp, email or SMS).
+
+    The table started as WhatsApp-only, hence its name. ``contact_phone``
+    holds digits with country code (WhatsApp, SMS) or an email address
+    (email); ``chat_jid`` is the WhatsApp chat address replies must go to.
+    For email, ``provider_message_id`` is the Message-ID header.
+    """
+
+    __tablename__ = "whatsapp_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    channel = Column(
+        String(20), nullable=False, default="whatsapp", server_default="whatsapp"
+    )
+    contact_phone = Column(String(320), nullable=False)
+    contact_name = Column(String(160), nullable=True)
+    subject = Column(String(300), nullable=True)
+    chat_jid = Column(String(120), nullable=True)
+    direction = Column(String(8), nullable=False)  # in | out
+    sender = Column(String(16), nullable=False)  # contact | agent | campaign | human
+    body = Column(Text, nullable=False, default="")
+    provider_message_id = Column(String(300), nullable=True)
+    crm_contact_id = Column(
+        Integer, ForeignKey("crm_contacts.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
+    )
+
+    __table_args__ = (
+        Index(
+            "ix_whatsapp_messages_chat",
+            "organization_id",
+            "channel",
+            "contact_phone",
+            "created_at",
+        ),
+        Index(
+            "uq_whatsapp_messages_provider_id",
+            "organization_id",
+            "provider_message_id",
+            unique=True,
+            postgresql_where=text("provider_message_id IS NOT NULL"),
+        ),
+    )
+
+
+class KnowledgeBaseModel(Base):
+    """A named collection of knowledge sources: documents, web pages and FAQs.
+
+    FAQ entries live here as JSON and are mirrored into one full-text document
+    (``faq_document_id``) so agents and search read them like any other source.
+    """
+
+    __tablename__ = "knowledge_bases"
+
+    id = Column(Integer, primary_key=True, index=True)
+    uuid = Column(
+        String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4())
+    )
+    organization_id = Column(
+        Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    name = Column(String(160), nullable=False)
+    description = Column(Text, nullable=False, default="", server_default="")
+    faqs = Column(JSON, nullable=False, default=list)
+    faq_document_id = Column(
+        Integer,
+        ForeignKey("knowledge_base_documents.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    __table_args__ = (Index("ix_knowledge_bases_org", "organization_id"),)
+
+
 class KnowledgeBaseDocumentModel(Base):
     """Model for storing document-level metadata in the knowledge base.
 
@@ -1611,6 +1700,13 @@ class KnowledgeBaseDocumentModel(Base):
 
     # Processing metadata
     source_url = Column(String, nullable=True)  # If document was fetched from URL
+    # The knowledge base this source belongs to; null only for legacy rows.
+    knowledge_base_id = Column(
+        Integer,
+        ForeignKey("knowledge_bases.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+        index=True,
+    )
     total_chunks = Column(Integer, nullable=False, default=0)
     processing_status = Column(
         Enum(
@@ -1820,4 +1916,204 @@ class KnowledgeBaseChunkModel(Base):
             postgresql_with={"lists": 100},  # Adjust based on dataset size
             postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
+    )
+
+
+def _utcnow():
+    return datetime.now(UTC)
+
+
+class ProductModel(Base):
+    """A product or service an organization sells; used on quotes and invoices."""
+
+    __tablename__ = "products"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name = Column(String(200), nullable=False)
+    sku = Column(String(80), nullable=True)
+    description = Column(Text, nullable=False, default="", server_default="")
+    unit_price = Column(Float, nullable=False, default=0, server_default="0")
+    currency = Column(String(3), nullable=False, default="INR", server_default="INR")
+    tax_rate = Column(Float, nullable=False, default=0, server_default="0")
+    unit = Column(String(30), nullable=False, default="unit", server_default="unit")
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
+    created_at = Column(DateTime(timezone=True), default=_utcnow)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class SalesDocumentModel(Base):
+    """A quote or an invoice, with line items stored as JSON."""
+
+    __tablename__ = "sales_documents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind = Column(String(10), nullable=False)  # quote | invoice
+    number = Column(String(40), nullable=False)
+    status = Column(String(20), nullable=False, default="draft", server_default="draft")
+    contact_id = Column(
+        Integer, ForeignKey("crm_contacts.id", ondelete="SET NULL"), nullable=True
+    )
+    customer_name = Column(String(200), nullable=False, default="", server_default="")
+    customer_email = Column(String(320), nullable=True)
+    customer_phone = Column(String(40), nullable=True)
+    customer_address = Column(Text, nullable=False, default="", server_default="")
+    currency = Column(String(3), nullable=False, default="INR", server_default="INR")
+    items = Column(JSON, nullable=False, default=list)
+    subtotal = Column(Float, nullable=False, default=0, server_default="0")
+    discount = Column(Float, nullable=False, default=0, server_default="0")
+    tax_total = Column(Float, nullable=False, default=0, server_default="0")
+    total = Column(Float, nullable=False, default=0, server_default="0")
+    amount_paid = Column(Float, nullable=False, default=0, server_default="0")
+    issue_date = Column(DateTime(timezone=True), nullable=True)
+    due_date = Column(DateTime(timezone=True), nullable=True)
+    notes = Column(Text, nullable=False, default="", server_default="")
+    terms = Column(Text, nullable=False, default="", server_default="")
+    source_document_id = Column(
+        Integer, ForeignKey("sales_documents.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by_user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at = Column(DateTime(timezone=True), default=_utcnow)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "kind", "number", name="uq_sales_document_number"
+        ),
+        Index("ix_sales_documents_org_kind", "organization_id", "kind"),
+    )
+
+
+class OrderModel(Base):
+    """A customer order, taken by an AI agent on a call or chat, or added by hand.
+
+    ``items`` is a JSON list of ``{"name", "quantity", "unit", "details",
+    "price"}``; ``details`` carries item specifics such as a cake's flavour,
+    weight or message. ``workflow_run_id`` is unique so a call never makes two
+    orders.
+    """
+
+    __tablename__ = "orders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    number = Column(String(40), nullable=False)
+    status = Column(String(20), nullable=False, default="new", server_default="new")
+    source = Column(
+        String(20), nullable=False, default="manual", server_default="manual"
+    )
+    contact_id = Column(
+        Integer, ForeignKey("crm_contacts.id", ondelete="SET NULL"), nullable=True
+    )
+    workflow_run_id = Column(
+        Integer, ForeignKey("workflow_runs.id", ondelete="SET NULL"), nullable=True
+    )
+    workflow_id = Column(
+        Integer, ForeignKey("workflows.id", ondelete="SET NULL"), nullable=True
+    )
+    customer_name = Column(String(200), nullable=False, default="", server_default="")
+    customer_phone = Column(String(40), nullable=True)
+    items = Column(JSON, nullable=False, default=list)
+    needed_at = Column(DateTime(timezone=True), nullable=True)
+    needed_text = Column(String(200), nullable=False, default="", server_default="")
+    fulfilment = Column(
+        String(20), nullable=False, default="pickup", server_default="pickup"
+    )
+    address = Column(Text, nullable=False, default="", server_default="")
+    total = Column(Float, nullable=True)
+    currency = Column(String(3), nullable=False, default="INR", server_default="INR")
+    payment_method = Column(String(20), nullable=False, default="", server_default="")
+    notes = Column(Text, nullable=False, default="", server_default="")
+    needs_review = Column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    review_reason = Column(String(300), nullable=False, default="", server_default="")
+    created_at = Column(DateTime(timezone=True), default=_utcnow)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("organization_id", "number", name="uq_order_number"),
+        UniqueConstraint("workflow_run_id", name="uq_order_workflow_run"),
+        Index("ix_orders_org_created", "organization_id", "created_at"),
+        Index("ix_orders_org_needed", "organization_id", "needed_at"),
+        Index("ix_orders_contact", "contact_id"),
+    )
+
+
+class AutomationModel(Base):
+    """An agentic multi-step automation: one trigger, then ordered steps."""
+
+    __tablename__ = "automations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name = Column(String(160), nullable=False)
+    description = Column(Text, nullable=False, default="", server_default="")
+    trigger = Column(String(40), nullable=False)
+    conditions = Column(JSON, nullable=False, default=dict)
+    steps = Column(JSON, nullable=False, default=list)
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
+    run_count = Column(Integer, nullable=False, default=0, server_default="0")
+    last_run_at = Column(DateTime(timezone=True), nullable=True)
+    created_by_user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at = Column(DateTime(timezone=True), default=_utcnow)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+    __table_args__ = (
+        Index("ix_automations_org_trigger", "organization_id", "trigger"),
+    )
+
+
+class AutomationRunModel(Base):
+    """One execution of an automation, with a per-step log."""
+
+    __tablename__ = "automation_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    automation_id = Column(
+        Integer, ForeignKey("automations.id", ondelete="CASCADE"), nullable=False
+    )
+    event = Column(JSON, nullable=False, default=dict)
+    status = Column(
+        String(20), nullable=False, default="running", server_default="running"
+    )
+    next_step = Column(Integer, nullable=False, default=0, server_default="0")
+    log = Column(JSON, nullable=False, default=list)
+    error = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_utcnow)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("ix_automation_runs_automation", "automation_id", "created_at"),
     )

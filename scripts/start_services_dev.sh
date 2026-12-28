@@ -47,6 +47,7 @@ SERVICE_NAMES=(
   "campaign_orchestrator"
   "uvicorn"
   "arq"
+  "whatsapp_bridge"
 )
 
 SERVICE_COMMANDS=(
@@ -54,6 +55,7 @@ SERVICE_COMMANDS=(
   "python -m api.services.campaign.campaign_orchestrator"
   "uvicorn api.app:app --host 0.0.0.0 --port $UVICORN_BASE_PORT --reload --reload-dir api"
   "python -m arq api.tasks.arq.WorkerSettings --custom-log-dict api.tasks.arq.LOG_CONFIG"
+  "bash scripts/run_whatsapp_bridge.sh"
 )
 
 # Background workers are long-lived dependencies for scheduled outbound calls.
@@ -203,7 +205,7 @@ for i in "${!SERVICE_NAMES[@]}"; do
   cmd="${SERVICE_COMMANDS[$i]}"
   echo "→ Starting $name"
 
-  if [[ "$name" == "ari_manager" || "$name" == "campaign_orchestrator" || "$name" == "arq" ]]; then
+  if [[ "$name" == "ari_manager" || "$name" == "campaign_orchestrator" || "$name" == "arq" || "$name" == "whatsapp_bridge" ]]; then
     if [[ "$LOG_TO_FILE" == "true" ]]; then
       (
         cd "$BASE_DIR"

@@ -88,12 +88,12 @@ describe("organization setup onboarding", () => {
     fireEvent.click(screen.getByRole("button", { name: /Bulk email/ }));
     fireEvent.click(screen.getByRole("button", { name: /Bulk SMS/ }));
     fireEvent.click(screen.getByRole("button", { name: /Facebook/ }));
-    fireEvent.click(screen.getByRole("button", { name: /X \(Twitter\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: /LinkedIn/ }));
     fireEvent.change(screen.getByLabelText("Facebook Page URL"), { target: { value: "facebook.com/maya-clinic" } });
-    fireEvent.change(screen.getByLabelText("X handle"), { target: { value: "@mayaclinic" } });
-    fireEvent.change(screen.getByLabelText("Campaign message (optional)"), { target: { value: "x".repeat(281) } });
+    fireEvent.change(screen.getByLabelText("LinkedIn page"), { target: { value: "linkedin.com/company/mayaclinic" } });
+    fireEvent.change(screen.getByLabelText("Campaign message (optional)"), { target: { value: "x".repeat(3001) } });
     clickContinue();
-    await screen.findByText(/Shorten the campaign message to 280 characters/);
+    await screen.findByText(/Shorten the campaign message to 3000 characters/);
     fireEvent.change(screen.getByLabelText("Campaign message (optional)"), { target: { value: "Book a clinic visit this week." } });
     clickContinue();
     await screen.findByRole("heading", { name: "Share a sample call flow" });
@@ -140,7 +140,7 @@ describe("organization setup onboarding", () => {
       ([request]) => request?.body?.step === 5,
     )?.[0]?.body?.answers;
     expect(channelsSave).toMatchObject({
-      selected_channels: ["voice_call", "whatsapp", "bulk_email", "bulk_sms", "facebook", "x"],
+      selected_channels: ["voice_call", "whatsapp", "bulk_email", "bulk_sms", "facebook", "linkedin"],
     });
     expect(channelsSave).not.toHaveProperty("crm_provider");
     const crmSave = vi.mocked(saveOrganizationSetupOnboardingApiV1OrganizationsSetupOnboardingPut).mock.calls.find(
@@ -151,9 +151,9 @@ describe("organization setup onboarding", () => {
       ([request]) => request?.body?.step === 5,
     )?.[0]?.body?.answers;
     expect(campaignSave).toMatchObject({
-      selected_channels: ["voice_call", "whatsapp", "bulk_email", "bulk_sms", "facebook", "x"],
+      selected_channels: ["voice_call", "whatsapp", "bulk_email", "bulk_sms", "facebook", "linkedin"],
       facebook_page: "facebook.com/maya-clinic",
-      x_handle: "@mayaclinic",
+      linkedin_url: "linkedin.com/company/mayaclinic",
       objective: "lead_generation",
       launch_mode: "draft",
     });
@@ -165,12 +165,12 @@ describe("organization setup onboarding", () => {
       terms_url: "https://fcoused.com/terms-of-service",
       accepted_at: expect.any(String),
     });
-    expect(push).toHaveBeenCalledWith("/workflow/54?onboarding=complete");
+    expect(push).toHaveBeenCalledWith("/overview?welcome=1&agent=54");
     // The campaign planned in Channels is saved as a draft with that step's values.
     expect(createChannelCampaign).toHaveBeenCalledWith(getAccessToken, expect.objectContaining({
       source: "onboarding",
       workflow_id: 54,
-      channels: ["voice_call", "whatsapp", "bulk_email", "bulk_sms", "facebook", "x"],
+      channels: ["voice_call", "whatsapp", "bulk_email", "bulk_sms", "facebook", "linkedin"],
       message: "Book a clinic visit this week.",
       timezone: "Asia/Kolkata",
     }));
@@ -247,7 +247,7 @@ describe("organization setup onboarding", () => {
     await screen.findByRole("heading", { name: "Go live" });
     fireEvent.click(screen.getByRole("button", { name: /Create agent/ }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/campaigns/new?onboarding=1"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/overview?welcome=1&agent=54"));
     expect(JSON.parse(sessionStorage.getItem("fcoused-onboarding-campaign") ?? "{}")).toMatchObject({
       workflow_id: 54,
       business_name: "Northstar",

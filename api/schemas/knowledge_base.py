@@ -1,7 +1,7 @@
 """Pydantic schemas for knowledge base operations."""
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -33,6 +33,9 @@ class ProcessDocumentRequestSchema(BaseModel):
         default="chunked",
         description="Retrieval mode: 'chunked' for vector search or 'full_document' for full text retrieval",
     )
+    knowledge_base_uuid: Optional[str] = Field(
+        default=None, description="Knowledge base to add the document to"
+    )
 
 
 class DocumentResponseSchema(BaseModel):
@@ -56,6 +59,8 @@ class DocumentResponseSchema(BaseModel):
     organization_id: int
     created_by: int
     is_active: bool
+    knowledge_base_uuid: Optional[str] = None
+    knowledge_base_name: Optional[str] = None
     has_live_content: bool = Field(
         default=False,
         description=(
@@ -135,3 +140,70 @@ class ChunkSearchResponseSchema(BaseModel):
     chunks: List[ChunkResponseSchema]
     query: str
     total_results: int
+
+
+# ----- Knowledge bases (collections) -----------------------------------------
+
+
+class FAQEntry(BaseModel):
+    question: str = Field(default="", max_length=500)
+    answer: str = Field(default="", max_length=4000)
+
+
+class KnowledgeBaseCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    description: str = Field(default="", max_length=2000)
+    faqs: List[FAQEntry] = Field(default_factory=list)
+
+
+class KnowledgeBaseUpdateRequest(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    faqs: Optional[List[FAQEntry]] = None
+
+
+class KnowledgeBaseSummary(BaseModel):
+    uuid: str
+    name: str
+    description: str
+    status: Literal["empty", "processing", "ready", "failed"]
+    documents: int
+    web_pages: int
+    faq_entries: int
+    processing: int
+    failed: int
+    size_bytes: int
+    total_tokens: int
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+
+class KnowledgeBaseListResponse(BaseModel):
+    knowledge_bases: List[KnowledgeBaseSummary]
+    storage_bytes: int
+
+
+class KnowledgeBaseDetail(KnowledgeBaseSummary):
+    faqs: List[FAQEntry]
+    faq_document_uuid: Optional[str] = None
+    sources: List[DocumentResponseSchema]
+
+
+class AddWebsiteRequest(BaseModel):
+    url: str = Field(min_length=3, max_length=2000)
+    scope: Literal["page", "site"] = "page"
+
+
+class KnowledgeBaseTestRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+
+
+class KnowledgeBaseTestResult(BaseModel):
+    filename: str
+    text: str
+    score: float
+
+
+class KnowledgeBaseTestResponse(BaseModel):
+    query: str
+    results: List[KnowledgeBaseTestResult]

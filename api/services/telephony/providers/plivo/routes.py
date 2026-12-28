@@ -10,11 +10,12 @@ from xml.sax.saxutils import escape
 from fastapi import APIRouter, Request
 from loguru import logger
 from pipecat.utils.run_context import set_current_run_id
-from starlette.responses import HTMLResponse
+from starlette.responses import HTMLResponse, Response
 
 from api.db import db_client
 from api.services.telephony.call_transfer_manager import get_call_transfer_manager
 from api.services.telephony.factory import get_telephony_provider_for_run
+from api.services.telephony.providers.plivo.ringback import RING_PATH, ringback_wav
 from api.services.telephony.status_processor import (
     StatusCallbackRequest,
     _process_status_update,
@@ -25,6 +26,16 @@ from api.services.telephony.transfer_event_protocol import (
 )
 
 router = APIRouter()
+
+
+@router.get(RING_PATH, include_in_schema=False)
+async def plivo_ringback():
+    """Ring tone Plivo plays to inbound callers before the agent answers."""
+    return Response(
+        content=ringback_wav(),
+        media_type="audio/wav",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 def _hangup_xml_response() -> HTMLResponse:

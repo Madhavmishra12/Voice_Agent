@@ -161,6 +161,14 @@ async def process_document(
         # Extract filename from s3_key
         filename = request.s3_key.split("/")[-1]
 
+        knowledge_base = None
+        if request.knowledge_base_uuid:
+            knowledge_base = await db_client.get_knowledge_base(
+                user.selected_organization_id, request.knowledge_base_uuid
+            )
+            if knowledge_base is None:
+                raise HTTPException(status_code=404, detail="Knowledge base not found.")
+
         # Create document record with the specific UUID from upload
         document = await db_client.create_document(
             organization_id=user.selected_organization_id,
@@ -172,6 +180,7 @@ async def process_document(
             custom_metadata={"s3_key": request.s3_key},
             document_uuid=request.document_uuid,  # Use UUID from upload
             retrieval_mode=request.retrieval_mode,
+            knowledge_base_id=knowledge_base.id if knowledge_base else None,
         )
 
         # Enqueue background task for processing
@@ -246,6 +255,9 @@ async def list_documents(
     ] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
+    knowledge_base_uuid: Annotated[
+        Optional[str], Query(description="Only documents in this knowledge base")
+    ] = None,
     user=Depends(get_user),
 ):
     """List all documents for the user's organization.
@@ -255,14 +267,30 @@ async def list_documents(
     """
 
     try:
+        bases = await db_client.knowledge_base_names_by_id(
+            user.selected_organization_id
+        )
+        knowledge_base_id = None
+        if knowledge_base_uuid:
+            knowledge_base_id = next(
+                (i for i, b in bases.items() if b["uuid"] == knowledge_base_uuid), -1
+            )
         documents = await db_client.get_documents_for_organization(
             organization_id=user.selected_organization_id,
             processing_status=status,
             limit=limit,
             offset=offset,
+            knowledge_base_id=knowledge_base_id,
         )
 
-        document_list = [_to_document_response(doc) for doc in documents]
+        document_list = []
+        for doc in documents:
+            response = _to_document_response(doc)
+            base = bases.get(doc.knowledge_base_id)
+            if base:
+                response.knowledge_base_uuid = base["uuid"]
+                response.knowledge_base_name = base["name"]
+            document_list.append(response)
 
         return DocumentListResponseSchema(
             documents=document_list,

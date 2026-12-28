@@ -15,14 +15,14 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from loguru import logger
 
 from api.db import db_client
-from api.services.channel_campaigns import providers
+from api.services.channel_campaigns import inbox, providers
 from api.services.channel_campaigns.channels import (
     CHANNEL_SPECS,
     DIRECT_CHANNELS,
+    LINKEDIN_POST_LIMIT,
     SMS_LIMIT,
     SOCIAL_CHANNELS,
     VOICE_CHANNEL,
-    X_POST_LIMIT,
     missing_fields,
     render_message,
 )
@@ -91,8 +91,13 @@ def validate_for_launch(campaign, connections: dict[str, dict]) -> list[str]:
             problems.append(
                 f"{spec.title} connection is missing: {', '.join(missing)}."
             )
-    if "x" in sendable and len(render_message(campaign.message)) > X_POST_LIMIT:
-        problems.append(f"X posts are limited to {X_POST_LIMIT} characters.")
+    if (
+        "linkedin" in sendable
+        and len(render_message(campaign.message)) > LINKEDIN_POST_LIMIT
+    ):
+        problems.append(
+            f"LinkedIn posts are limited to {LINKEDIN_POST_LIMIT} characters."
+        )
     if "bulk_sms" in sendable and len(campaign.message) > SMS_LIMIT:
         problems.append(f"SMS messages are limited to {SMS_LIMIT} characters.")
     if "instagram" in sendable and not (campaign.image_url or "").strip():
@@ -172,6 +177,23 @@ async def launch_campaign(campaign) -> int:
     return created
 
 
+async def _record(campaign, channel, delivery, contact, text, subject, message_id):
+    """Show the sent message in the channel's Inbox; never fails the send."""
+    try:
+        await inbox.record_outbound(
+            campaign.organization_id,
+            channel,
+            delivery.recipient,
+            text,
+            sender="campaign",
+            subject=subject,
+            provider_message_id=message_id,
+            contact=contact,
+        )
+    except Exception as exc:
+        logger.warning(f"Could not record {channel} message in the inbox: {exc}")
+
+
 async def _send_one(campaign, delivery, contact, config: dict) -> str:
     channel = delivery.channel
     if channel in SOCIAL_CHANNELS:
@@ -180,14 +202,22 @@ async def _send_one(campaign, delivery, contact, config: dict) -> str:
             return await providers.post_facebook(config, text, campaign.image_url)
         if channel == "instagram":
             return await providers.post_instagram(config, text, campaign.image_url)
-        return await providers.post_x(config, text)
+        return await providers.post_linkedin(config, text)
 
     text = render_message(campaign.message, contact)
     if channel == "bulk_email":
         subject = render_message(campaign.email_subject, contact) or campaign.name
-        return await providers.send_email(config, delivery.recipient, subject, text)
+        message_id = await providers.send_email(
+            config, delivery.recipient, subject, text
+        )
+        await _record(
+            campaign, "bulk_email", delivery, contact, text, subject, message_id
+        )
+        return message_id
     if channel == "bulk_sms":
-        return await providers.send_sms(config, delivery.recipient, text)
+        message_id = await providers.send_sms(config, delivery.recipient, text)
+        await _record(campaign, "bulk_sms", delivery, contact, text, None, message_id)
+        return message_id
     if channel == "whatsapp":
         return await providers.send_whatsapp(
             config, delivery.recipient, text, getattr(contact, "name", "") or ""

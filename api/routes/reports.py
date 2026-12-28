@@ -11,6 +11,7 @@ from api.services.auth.depends import get_user
 from api.services.reports import (
     CallAnalyticsService,
     DailyReportService,
+    DashboardService,
     LbsFeedbackService,
 )
 
@@ -171,6 +172,26 @@ async def get_daily_report(
         return DailyReportResponse(**report)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/dashboard")
+async def get_dashboard(
+    days: int = Query(30, ge=1, le=90, description="Number of days to include"),
+    timezone: str = Query("UTC", description="IANA timezone for day boundaries"),
+    user: UserModel = Depends(get_user),
+) -> Dict[str, Any]:
+    """Home dashboard: call metrics, trends and setup status across all agents."""
+    if not user.selected_organization_id:
+        raise HTTPException(status_code=400, detail="No organization selected")
+    try:
+        ZoneInfo(timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(status_code=422, detail="Invalid timezone") from None
+    return await DashboardService().get_overview(
+        organization_id=user.selected_organization_id,
+        days=days,
+        timezone=timezone,
+    )
 
 
 @router.get("/call-analytics", response_model=CallAnalyticsResponse)

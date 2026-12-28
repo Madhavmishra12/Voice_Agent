@@ -64,7 +64,11 @@ async def complete_setup_onboarding(
     completed_at = state.completed_at or datetime.now(UTC)
     updated_at = datetime.now(UTC)
     completed = state.model_copy(
-        update={"completed_at": completed_at, "updated_at": updated_at}
+        update={
+            "completed_at": completed_at,
+            "updated_at": updated_at,
+            "restarted_at": None,
+        }
     )
     await db_client.upsert_configuration(
         organization_id,
@@ -72,3 +76,21 @@ async def complete_setup_onboarding(
         completed.model_dump(mode="json", exclude_none=True),
     )
     return completed
+
+
+async def restart_setup_onboarding(
+    organization_id: int,
+) -> OrganizationSetupOnboardingState:
+    """Start the setup wizard again from step 1.
+
+    Agents, numbers and keys created by an earlier run are kept; only the
+    wizard's progress and answers are cleared.
+    """
+    now = datetime.now(UTC)
+    state = OrganizationSetupOnboardingState(restarted_at=now, updated_at=now)
+    await db_client.upsert_configuration(
+        organization_id,
+        _KEY,
+        state.model_dump(mode="json", exclude_none=True),
+    )
+    return state

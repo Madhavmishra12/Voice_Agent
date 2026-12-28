@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
@@ -9,6 +10,7 @@ from api.services.channel_campaigns import providers, runner
 from api.services.channel_campaigns.channels import (
     masked_config,
     merge_config,
+    missing_fields,
     render_message,
 )
 
@@ -21,7 +23,7 @@ def campaign(**overrides):
         "id": 5,
         "organization_id": 31,
         "name": "Launch",
-        "channels": ["bulk_email", "bulk_sms", "x"],
+        "channels": ["bulk_email", "bulk_sms", "linkedin"],
         "audience": "all_leads",
         "audience_stage": None,
         "message": "Hi {first_name}, see what {company} can do.",
@@ -52,8 +54,8 @@ EMAIL = {
     "password": "p",
     "from_email": "a@example.com",
 }
-SMS = {"account_sid": "AC1", "auth_token": "secret-token-1234", "from_number": "+1415"}
-X = {"access_token": "x-token"}
+SMS = {"api_key": "secret-token-1234", "sender_id": "", "dlt_message_id": ""}
+LINKEDIN = {"author_urn": "urn:li:organization:123", "access_token": "token"}
 
 
 # ----- Channel config ---------------------------------------------------------
@@ -61,12 +63,11 @@ X = {"access_token": "x-token"}
 
 def test_secrets_are_masked_and_kept_on_update():
     shown = masked_config("bulk_sms", SMS)
-    assert shown["auth_token"] == "••••1234"
-    assert shown["account_sid"] == "AC1"
+    assert shown["api_key"] == "••••1234"
     # Sending the masked value back keeps the stored secret.
-    merged = merge_config("bulk_sms", SMS, {**shown, "from_number": "+1999"})
-    assert merged["auth_token"] == "secret-token-1234"
-    assert merged["from_number"] == "+1999"
+    merged = merge_config("bulk_sms", SMS, {**shown, "sender_id": "GROWQR"})
+    assert merged["api_key"] == "secret-token-1234"
+    assert merged["sender_id"] == "GROWQR"
 
 
 def test_render_message_personalizes_and_blanks_for_social():
@@ -82,16 +83,16 @@ def test_render_message_personalizes_and_blanks_for_social():
 def test_launch_lists_every_missing_piece():
     problems = runner.validate_for_launch(
         campaign(
-            channels=["bulk_email", "instagram", "x"],
-            message="x" * 300,
+            channels=["bulk_email", "instagram", "linkedin"],
+            message="x" * 3001,
             email_subject="",
         ),
         {"bulk_email": EMAIL},
     )
     text = " ".join(problems)
     assert "Connect Instagram first" in text
-    assert "Connect X (Twitter) first" in text
-    assert "280 characters" in text
+    assert "Connect LinkedIn first" in text
+    assert "3000 characters" in text
     assert "image URL" in text
     assert "email subject" in text
 
@@ -162,7 +163,10 @@ async def test_launch_creates_deliveries_once_and_marks_running(monkeypatch):
 async def test_batch_respects_daily_limit_and_posts_social_first(monkeypatch):
     marks, sent_calls = [], []
     pending = [
-        (SimpleNamespace(id=1, channel="x", contact_id=None, recipient=None), None),
+        (
+            SimpleNamespace(id=1, channel="linkedin", contact_id=None, recipient=None),
+            None,
+        ),
         (
             SimpleNamespace(
                 id=2, channel="bulk_sms", contact_id=11, recipient="+919876543210"
@@ -178,7 +182,9 @@ async def test_batch_respects_daily_limit_and_posts_social_first(monkeypatch):
     ]
 
     async def get_channel_campaign(campaign_id, org):
-        return campaign(status="running", channels=["bulk_sms", "x"], daily_limit=10)
+        return campaign(
+            status="running", channels=["bulk_sms", "linkedin"], daily_limit=10
+        )
 
     async def count_channel_deliveries_sent_since(campaign_id, since):
         return 9  # one lead send left today
@@ -186,7 +192,7 @@ async def test_batch_respects_daily_limit_and_posts_social_first(monkeypatch):
     async def list_channel_connections(org):
         return [
             SimpleNamespace(channel="bulk_sms", config=SMS),
-            SimpleNamespace(channel="x", config=X),
+            SimpleNamespace(channel="linkedin", config=LINKEDIN),
         ]
 
     async def list_pending_channel_deliveries(campaign_id, limit):
@@ -200,8 +206,8 @@ async def test_batch_respects_daily_limit_and_posts_social_first(monkeypatch):
         sent_calls.append(("sms", to, body))
         return "SM1"
 
-    async def post_x(config, text):
-        sent_calls.append(("x", None, text))
+    async def post_linkedin(config, text):
+        sent_calls.append(("linkedin", None, text))
         return "T1"
 
     for name in [
@@ -213,12 +219,12 @@ async def test_batch_respects_daily_limit_and_posts_social_first(monkeypatch):
     ]:
         monkeypatch.setattr(runner.db_client, name, locals()[name], raising=False)
     monkeypatch.setattr(providers, "send_sms", send_sms)
-    monkeypatch.setattr(providers, "post_x", post_x)
+    monkeypatch.setattr(providers, "post_linkedin", post_linkedin)
 
     result = await runner.process_campaign(5, 31, now=NOW)
 
     assert marks == [(1, "sent"), (2, "sent")]
-    assert sent_calls[0] == ("x", None, "Hi , see what  can do.")
+    assert sent_calls[0] == ("linkedin", None, "Hi , see what  can do.")
     assert sent_calls[1] == ("sms", "+919876543210", "Hi Priya, see what Acme can do.")
     assert result == {"sent": 2, "failed": 0, "remaining": 1, "status": "running"}
 
@@ -236,17 +242,18 @@ async def test_batch_waits_outside_contact_hours(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_x_provider_posts_and_maps_errors(monkeypatch):
+async def test_linkedin_provider_posts_and_maps_errors(monkeypatch):
     seen = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["auth"] = request.headers["Authorization"]
+        seen["version"] = request.headers["LinkedIn-Version"]
         seen["url"] = str(request.url)
         if b"fail" in request.content:
             return httpx.Response(
-                403, json={"title": "Forbidden", "detail": "Not allowed"}
+                403, json={"status": 403, "message": "Not enough permissions"}
             )
-        return httpx.Response(201, json={"data": {"id": "1999"}})
+        return httpx.Response(201, headers={"x-restli-id": "urn:li:share:42"})
 
     real_client = httpx.AsyncClient
     monkeypatch.setattr(
@@ -255,10 +262,16 @@ async def test_x_provider_posts_and_maps_errors(monkeypatch):
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
 
-    assert await providers.post_x(X, "hello") == "1999"
-    assert seen == {"auth": "Bearer x-token", "url": "https://api.x.com/2/tweets"}
-    with pytest.raises(providers.SendError, match="X returned 403: Not allowed") as exc:
-        await providers.post_x(X, "fail")
+    assert await providers.post_linkedin(LINKEDIN, "hello") == "urn:li:share:42"
+    assert seen == {
+        "auth": "Bearer token",
+        "version": providers.LINKEDIN_VERSION,
+        "url": "https://api.linkedin.com/rest/posts",
+    }
+    with pytest.raises(
+        providers.SendError, match="LinkedIn returned 403: Not enough permissions"
+    ) as exc:
+        await providers.post_linkedin(LINKEDIN, "fail")
     assert exc.value.permanent is True
 
 
@@ -302,7 +315,7 @@ async def test_saving_connection_never_returns_secret(monkeypatch):
     response = await routes.save_channel_connection(
         "bulk_sms", routes.ConnectionUpdate(config=SMS), USER
     )
-    assert saved["config"]["auth_token"] == "secret-token-1234"
+    assert saved["config"]["api_key"] == "secret-token-1234"
     assert response.connected is True
     assert "secret-token" not in response.model_dump_json()
 
@@ -381,3 +394,194 @@ def test_email_uses_starttls_when_offered(monkeypatch):
     providers._send_smtp(EMAIL, "lead@example.com", "Hi", "Body")
     assert server.calls[:3] == ["ehlo", "starttls", "ehlo"]
     assert ("send", "lead@example.com") in server.calls
+
+
+@pytest.mark.asyncio
+async def test_linkedin_rejects_bad_author_before_calling_api():
+    with pytest.raises(providers.SendError):
+        await providers.post_linkedin(
+            {"author_urn": "linkedin.com/company/x", "access_token": "t"}, "Hi"
+        )
+
+
+# ----- Fast2SMS ---------------------------------------------------------------
+
+
+def _mock_http(monkeypatch, handler):
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        providers.httpx,
+        "AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+
+
+def test_indian_mobile_normalizes_and_rejects_others():
+    assert providers.indian_mobile("+91 98765 43210") == "9876543210"
+    assert providers.indian_mobile("09876543210") == "9876543210"
+    assert providers.indian_mobile("9876543210") == "9876543210"
+    for bad in ("+14155550123", "2200000000", "12345"):
+        with pytest.raises(providers.SendError):
+            providers.indian_mobile(bad)
+
+
+@pytest.mark.asyncio
+async def test_send_sms_uses_quick_route_then_dlt(monkeypatch):
+    sent = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append((request.headers["authorization"], json.loads(request.content)))
+        return httpx.Response(200, json={"return": True, "request_id": "r1"})
+
+    _mock_http(monkeypatch, handler)
+    assert await providers.send_sms(SMS, "+919876543210", "Hello") == "r1"
+    assert sent[-1] == (
+        "secret-token-1234",
+        {"route": "q", "message": "Hello", "numbers": "9876543210"},
+    )
+    dlt = {**SMS, "sender_id": "GROWQR", "dlt_message_id": "171234"}
+    await providers.send_sms(dlt, "9876543210", "Priya|GrowQR")
+    assert sent[-1][1] == {
+        "route": "dlt",
+        "sender_id": "GROWQR",
+        "message": "171234",
+        "variables_values": "Priya|GrowQR",
+        "numbers": "9876543210",
+    }
+
+
+@pytest.mark.asyncio
+async def test_send_sms_reports_fast2sms_errors(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={
+                "return": False,
+                "status_code": 995,
+                "message": "Spamming detected",
+            },
+        )
+
+    _mock_http(monkeypatch, handler)
+    with pytest.raises(providers.SendError, match="Spamming detected"):
+        await providers.send_sms(SMS, "9876543210", "Hello")
+
+
+@pytest.mark.asyncio
+async def test_send_sms_explains_first_recharge_rule(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={
+                "return": False,
+                "status_code": 999,
+                "message": "You need to complete one transaction of 100 INR or more before using API route.",
+            },
+        )
+
+    _mock_http(monkeypatch, handler)
+    with pytest.raises(providers.SendError, match="recharge of ₹100"):
+        await providers.send_sms(SMS, "09800000001", "hy")
+
+
+@pytest.mark.asyncio
+async def test_check_sms_reads_wallet(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/dev/wallet"
+        return httpx.Response(
+            200, json={"return": "true", "wallet": "50.0000", "sms_count": 200}
+        )
+
+    _mock_http(monkeypatch, handler)
+    assert "wallet ₹50.00" in await providers.check_sms(SMS)
+
+
+# ----- WhatsApp linked by QR ----------------------------------------------------
+
+QR = {"mode": "qr", "organization_id": "7", "phone": "919800000001"}
+
+
+def test_qr_linked_whatsapp_needs_no_cloud_api_fields():
+    assert missing_fields("whatsapp", QR) == []
+    assert missing_fields("whatsapp", {}) != []
+
+
+@pytest.mark.asyncio
+async def test_qr_whatsapp_sends_through_bridge(monkeypatch):
+    from api.services.channel_campaigns import whatsapp_agent
+
+    calls = []
+
+    async def fake_send(organization_id, to_phone, text, *, sender, chat_jid=None):
+        calls.append((organization_id, to_phone, text, sender))
+        return "wamid-1"
+
+    monkeypatch.setattr(whatsapp_agent, "send_and_record", fake_send)
+    assert (
+        await providers.send_whatsapp(QR, "+91 97183 04492", "Hi", "Priya") == "wamid-1"
+    )
+    assert calls == [(7, "+91 97183 04492", "Hi", "campaign")]
+
+
+@pytest.mark.asyncio
+async def test_qr_bridge_down_is_a_retryable_error(monkeypatch):
+    from api.services.channel_campaigns import whatsapp_qr
+
+    monkeypatch.setenv("WHATSAPP_BRIDGE_TOKEN", "t")
+    monkeypatch.setenv("WHATSAPP_BRIDGE_URL", "http://127.0.0.1:9")
+    with pytest.raises(providers.SendError) as info:
+        await whatsapp_qr.status(7)
+    assert info.value.permanent is False
+
+
+@pytest.mark.asyncio
+async def test_check_email_logs_in_without_sending(monkeypatch):
+    calls = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout):
+            calls.append(("connect", host, port))
+
+        def ehlo(self):
+            pass
+
+        def has_extn(self, name):
+            return name == "starttls"
+
+        def starttls(self):
+            calls.append(("starttls",))
+
+        def login(self, user, password):
+            calls.append(("login", user))
+
+        def send_message(self, message):  # pragma: no cover - must not happen
+            calls.append(("send",))
+
+        def close(self):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(providers.smtplib, "SMTP", FakeSMTP)
+    config = {
+        "host": "smtp.gmail.com",
+        "port": "587",
+        "username": "me@example.com",
+        "password": "app-pass",
+        "from_email": "me@example.com",
+    }
+    text = await providers.check_email(config)
+    assert "Logged in to smtp.gmail.com" in text
+    assert ("starttls",) in calls and ("login", "me@example.com") in calls
+    assert ("send",) not in calls
+
+    def refuse(self, user, password):
+        raise providers.smtplib.SMTPAuthenticationError(535, b"bad")
+
+    monkeypatch.setattr(FakeSMTP, "login", refuse)
+    with pytest.raises(providers.SendError, match="app password"):
+        await providers.check_email(config)

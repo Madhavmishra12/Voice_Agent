@@ -3,7 +3,7 @@ import { useId } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Brand mark for an outreach channel id (voice_call, whatsapp, bulk_email, bulk_sms, facebook, instagram, x). */
+/** Brand mark for an outreach channel id (voice_call, whatsapp, bulk_email, bulk_sms, facebook, instagram, linkedin). */
 export function ChannelMark({ id, className }: { id: string; className?: string }) {
   const gradientId = `ig-gradient-${useId().replace(/:/g, "")}`;
   const size = className ?? "h-7 w-7";
@@ -30,10 +30,13 @@ export function ChannelMark({ id, className }: { id: string; className?: string 
       </svg>
     );
   }
-  if (id === "x") {
+  if (id === "linkedin") {
     return (
-      <svg viewBox="0 0 24 24" className={cn(className ?? "h-6 w-6", "text-foreground")} aria-hidden="true">
-        <path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3Zm-1.08 16.18h1.7L7.4 4.73H5.58l11.09 14.45Z" />
+      <svg viewBox="0 0 24 24" className={className ?? "h-6 w-6"} aria-hidden="true">
+        <rect x="1" y="1" width="22" height="22" rx="4" fill="#0A66C2" />
+        <circle cx="7.4" cy="7.4" r="1.75" fill="white" />
+        <rect x="5.9" y="10.1" width="3" height="8.4" rx="0.4" fill="white" />
+        <path fill="white" d="M11 10.1h2.85v1.2c.45-.78 1.45-1.42 2.85-1.42 2.35 0 3.3 1.45 3.3 3.95v4.67h-3v-4.2c0-1.12-.34-1.9-1.4-1.9-1.1 0-1.6.83-1.6 1.98v4.12h-3V10.1Z" />
       </svg>
     );
   }

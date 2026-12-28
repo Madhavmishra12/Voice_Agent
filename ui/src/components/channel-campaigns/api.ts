@@ -1,7 +1,7 @@
 import { client } from "@/client/client.gen";
 import { detailFromError } from "@/lib/apiError";
 
-export type ChannelId = "voice_call" | "whatsapp" | "bulk_email" | "bulk_sms" | "facebook" | "instagram" | "x";
+export type ChannelId = "voice_call" | "whatsapp" | "bulk_email" | "bulk_sms" | "facebook" | "instagram" | "linkedin";
 
 export const CHANNELS: Array<{ id: ChannelId; title: string; short: string; social?: boolean }> = [
   { id: "voice_call", title: "AI voice calls", short: "Voice" },
@@ -10,7 +10,7 @@ export const CHANNELS: Array<{ id: ChannelId; title: string; short: string; soci
   { id: "bulk_sms", title: "SMS", short: "SMS" },
   { id: "facebook", title: "Facebook", short: "Facebook", social: true },
   { id: "instagram", title: "Instagram", short: "Instagram", social: true },
-  { id: "x", title: "X (Twitter)", short: "X", social: true },
+  { id: "linkedin", title: "LinkedIn", short: "LinkedIn", social: true },
 ];
 export const channelTitle = (id: string) => CHANNELS.find((channel) => channel.id === id)?.title ?? id;
 
@@ -23,7 +23,7 @@ export const OBJECTIVES = [
 ] as const;
 export const objectiveTitle = (id: string) => OBJECTIVES.find((objective) => objective.id === id)?.title ?? id;
 
-export const X_POST_LIMIT = 280;
+export const LINKEDIN_POST_LIMIT = 3000;
 
 export type ChannelField = { key: string; label: string; secret: boolean; required: boolean; placeholder: string; help: string };
 export type ChannelConnection = {
@@ -83,6 +83,58 @@ export type Delivery = {
   sent_at: string | null;
 };
 
+export type ChannelCheck = { ok: boolean; detail: string };
+
+export type InboxChannel = "bulk_email" | "bulk_sms";
+export type InboxStatus = { connected: boolean; display_name: string | null; replies: boolean; note: string };
+export type InboxConversation = {
+  contact: string;
+  contact_name: string | null;
+  last_message: string;
+  last_subject: string | null;
+  last_direction: "in" | "out";
+  last_sender: string;
+  last_at: string;
+  messages: number;
+};
+export type InboxMessage = {
+  id: number;
+  direction: "in" | "out";
+  sender: "contact" | "agent" | "campaign" | "human";
+  subject: string | null;
+  body: string;
+  created_at: string;
+};
+
+/** "leads": only people in Lead Management or already messaged from the app. */
+export type WhatsAppReplyTo = "leads" | "everyone";
+export type WhatsAppAgentSettings = { auto_reply: boolean; reply_agent_id: number | null; reply_to: WhatsAppReplyTo };
+
+export type WhatsAppConversation = {
+  contact_phone: string;
+  contact_name: string | null;
+  last_message: string;
+  last_direction: "in" | "out";
+  last_sender: string;
+  last_at: string;
+  messages: number;
+};
+
+export type WhatsAppMessage = {
+  id: number;
+  direction: "in" | "out";
+  sender: "contact" | "agent" | "campaign" | "human";
+  body: string;
+  created_at: string;
+};
+
+export type WhatsAppQrState = {
+  status: "idle" | "connecting" | "qr" | "connected" | "logged_out" | "error";
+  qr: string | null;
+  phone: string | null;
+  error: string | null;
+};
+
 type TokenGetter = () => Promise<string>;
 
 async function call<T>(getToken: TokenGetter, method: "get" | "post" | "put" | "patch" | "delete", url: string, fallback: string, body?: unknown): Promise<T> {
@@ -102,6 +154,27 @@ export const channelCampaignApi = {
   listChannels: (getToken: TokenGetter) => call<ChannelConnection[]>(getToken, "get", `${BASE}/channels`, "Could not load channel connections."),
   saveChannel: (getToken: TokenGetter, channel: string, body: { display_name: string; config: Record<string, string> }) =>
     call<ChannelConnection>(getToken, "put", `${BASE}/channels/${channel}`, "Could not save this connection.", body),
+  checkChannel: (getToken: TokenGetter, channel: string) =>
+    call<ChannelCheck>(getToken, "post", `${BASE}/channels/${channel}/check`, "Could not check this connection."),
+  testChannel: (getToken: TokenGetter, channel: string, body: { to: string; message: string }) =>
+    call<ChannelCheck>(getToken, "post", `${BASE}/channels/${channel}/test`, "Could not send the test message.", body),
+  whatsappQrStatus: (getToken: TokenGetter) => call<WhatsAppQrState>(getToken, "get", `${BASE}/whatsapp-qr`, "Could not reach the WhatsApp QR bridge."),
+  whatsappQrStart: (getToken: TokenGetter) => call<WhatsAppQrState>(getToken, "post", `${BASE}/whatsapp-qr/start`, "Could not start WhatsApp linking."),
+  whatsappSettings: (getToken: TokenGetter) => call<WhatsAppAgentSettings>(getToken, "get", `${BASE}/whatsapp/agent-settings`, "Could not load WhatsApp settings."),
+  saveWhatsappSettings: (getToken: TokenGetter, body: WhatsAppAgentSettings) =>
+    call<WhatsAppAgentSettings>(getToken, "put", `${BASE}/whatsapp/agent-settings`, "Could not save WhatsApp settings.", body),
+  inboxStatus: (getToken: TokenGetter, channel: InboxChannel) =>
+    call<InboxStatus>(getToken, "get", `${BASE}/inbox/${channel}/status`, "Could not load the inbox."),
+  inboxConversations: (getToken: TokenGetter, channel: InboxChannel) =>
+    call<InboxConversation[]>(getToken, "get", `${BASE}/inbox/${channel}/conversations`, "Could not load conversations."),
+  inboxConversation: (getToken: TokenGetter, channel: InboxChannel, contact: string) =>
+    call<InboxMessage[]>(getToken, "get", `${BASE}/inbox/${channel}/conversations/${encodeURIComponent(contact)}`, "Could not load this conversation."),
+  inboxReply: (getToken: TokenGetter, channel: InboxChannel, contact: string, text: string, subject?: string) =>
+    call<InboxMessage[]>(getToken, "post", `${BASE}/inbox/${channel}/conversations/${encodeURIComponent(contact)}/reply`, "Could not send.", { text, subject: subject || null }),
+  whatsappConversations: (getToken: TokenGetter) => call<WhatsAppConversation[]>(getToken, "get", `${BASE}/whatsapp/conversations`, "Could not load WhatsApp chats."),
+  whatsappChat: (getToken: TokenGetter, phone: string) => call<WhatsAppMessage[]>(getToken, "get", `${BASE}/whatsapp/conversations/${phone}`, "Could not load this chat."),
+  whatsappReply: (getToken: TokenGetter, phone: string, text: string) =>
+    call<WhatsAppMessage[]>(getToken, "post", `${BASE}/whatsapp/conversations/${phone}/reply`, "Could not send the reply.", { text }),
   disconnectChannel: (getToken: TokenGetter, channel: string) => call<void>(getToken, "delete", `${BASE}/channels/${channel}`, "Could not disconnect this channel."),
   list: (getToken: TokenGetter) => call<ChannelCampaign[]>(getToken, "get", BASE, "Could not load campaigns."),
   get: (getToken: TokenGetter, id: number) => call<ChannelCampaign>(getToken, "get", `${BASE}/${id}`, "Could not load this campaign."),

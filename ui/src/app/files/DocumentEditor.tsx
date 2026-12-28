@@ -22,7 +22,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { detailFromError } from '@/lib/apiError';
 import logger from '@/lib/logger';
 
-import ExternalProcessingNotice from './ExternalProcessingNotice';
 
 const EDITABLE_EXTENSIONS = ['.txt', '.md'];
 
@@ -135,7 +134,6 @@ export default function DocumentEditor({ doc, onClose, onSaved }: DocumentEditor
           </DialogDescription>
         </DialogHeader>
 
-        <ExternalProcessingNotice />
 
         {isLoading ? (
           <div

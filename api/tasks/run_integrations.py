@@ -198,6 +198,17 @@ async def run_integrations_post_workflow_run(_ctx, workflow_run_id: int):
             logger.warning("No organization found, skipping integrations")
             return
 
+        # Agentic AI automations listening for finished calls (best-effort).
+        if workflow_run.mode != "textchat":
+            from api.services.automations.engine import (
+                call_completed_event,
+                emit_automation_event,
+            )
+
+            await emit_automation_event(
+                organization_id, "call_completed", call_completed_event(workflow_run)
+            )
+
         # Set org context for tracing and register org-specific Langfuse credentials
         # FIXME: If an org removes langfuse credentials during an exisitng deployment
         # we should unregister an existing langfuse credentials for that org.

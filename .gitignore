@@ -39,3 +39,6 @@ docs/superpowers/
 ui/.next/
 *.tsbuildinfo
 *.log
+
+# WhatsApp bridge login sessions (credentials)
+whatsapp-bridge/sessions/

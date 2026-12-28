@@ -1,0 +1,3 @@
+node_modules/
+# Linked WhatsApp sessions: these are login credentials. Never commit.
+sessions/
