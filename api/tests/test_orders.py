@@ -70,6 +70,17 @@ def test_catalog_and_item_summary():
     assert capture.format_catalog(products) == (
         "- Black Forest Cake: ₹600 per kg (Eggless available)"
     )
+    custom = SimpleNamespace(
+        name="Theme Cake",
+        unit_price=0.0,
+        currency="INR",
+        unit="order",
+        sku=None,
+        description="",
+    )
+    assert capture.format_catalog([custom]) == (
+        "- Theme Cake: no fixed price, the team confirms it on a call"
+    )
     assert (
         capture.summarize_items(
             [
