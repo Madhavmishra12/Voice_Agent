@@ -84,7 +84,7 @@ export function TodayPanel({ failedCalls, days }: { failedCalls: number | null; 
         { count: data.reviewOrders, text: data.reviewOrders === 1 ? "order needs a check" : "orders need a check", href: "/orders", tone: "warning" },
         { count: overdue.length, text: overdue.length === 1 ? "follow-up is overdue" : "follow-ups are overdue", href: "/calendar", tone: "destructive" },
         { count: data.reviewCandidates ?? 0, text: data.reviewCandidates === 1 ? "candidate needs a check" : "candidates need a check", href: "/recruitment/candidates", tone: "warning" },
-        { count: failedCalls ?? 0, text: `${failedCalls === 1 ? "call" : "calls"} failed in the last ${days} days`, href: "/usage", tone: "destructive" },
+        { count: failedCalls ?? 0, text: `${failedCalls === 1 ? "call was" : "calls were"} missed or failed in the last ${days} days`, href: "/usage", tone: "destructive" },
     ].filter((item) => item.count > 0);
 
     return (
