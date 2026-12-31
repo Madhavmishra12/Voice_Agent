@@ -192,6 +192,16 @@ class MinioFileSystem(BaseFileSystem):
         except S3Error:
             return False
 
+    async def adelete_file(self, file_path: str) -> bool:
+        """Delete a file from MinIO."""
+        try:
+            await asyncio.to_thread(
+                self.client.remove_object, self.bucket_name, file_path
+            )
+            return True
+        except S3Error:
+            return False
+
     async def acopy_file(self, source_path: str, destination_path: str) -> bool:
         """Copy a file within MinIO (server-side copy)."""
         try:

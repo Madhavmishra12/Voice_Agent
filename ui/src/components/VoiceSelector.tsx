@@ -412,7 +412,7 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
                                                     className={cn(
                                                         "h-4 w-4",
                                                         playingPreview === voice.voice_id &&
-                                                            "text-primary animate-pulse"
+                                                            "text-brand animate-pulse"
                                                     )}
                                                 />
                                             </Button>

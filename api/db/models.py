@@ -2117,3 +2117,233 @@ class AutomationRunModel(Base):
     __table_args__ = (
         Index("ix_automation_runs_automation", "automation_id", "created_at"),
     )
+
+
+# ---------------------------------------------------------------------------
+# Recruitment: resumes parsed into candidate profiles
+# ---------------------------------------------------------------------------
+
+
+class CandidateModel(Base):
+    """A person in an organization's candidate database.
+
+    The profile is built from the candidate's latest parsed resume and can be
+    corrected by recruiters (``edited_fields`` lists fields a person changed,
+    which a later resume will not overwrite). Fields that resumes rarely hold,
+    such as salary or notice period, stay empty until a recruiter or a screening
+    call fills them; ``field_sources`` records where each value came from.
+    """
+
+    __tablename__ = "recruitment_candidates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    full_name = Column(String(200), nullable=False, default="", server_default="")
+    email = Column(String(254), nullable=True)
+    phone = Column(String(40), nullable=True)
+    links = Column(JSON, nullable=False, default=list)
+    headline = Column(String(300), nullable=False, default="", server_default="")
+    current_title = Column(String(200), nullable=False, default="", server_default="")
+    current_company = Column(
+        String(200), nullable=False, default="", server_default=""
+    )
+    summary = Column(Text, nullable=False, default="", server_default="")
+    total_experience_months = Column(Integer, nullable=True)
+    current_location = Column(
+        String(200), nullable=False, default="", server_default=""
+    )
+    preferred_locations = Column(JSON, nullable=False, default=list)
+    industries = Column(JSON, nullable=False, default=list)
+    languages = Column(JSON, nullable=False, default=list)
+    current_salary = Column(Float, nullable=True)
+    expected_salary = Column(Float, nullable=True)
+    salary_currency = Column(String(3), nullable=True)
+    salary_period = Column(String(10), nullable=True)
+    notice_period_days = Column(Integer, nullable=True)
+    availability = Column(String(300), nullable=False, default="", server_default="")
+    status = Column(String(20), nullable=False, default="new", server_default="new")
+    source = Column(String(20), nullable=False, default="upload", server_default="upload")
+    notes = Column(Text, nullable=False, default="", server_default="")
+    field_sources = Column(JSON, nullable=False, default=dict)
+    edited_fields = Column(JSON, nullable=False, default=list)
+    needs_review = Column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    review_reasons = Column(JSON, nullable=False, default=list)
+    latest_resume_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_utcnow)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+    __table_args__ = (
+        Index("ix_recruitment_candidates_org_created", "organization_id", "created_at"),
+        Index("ix_recruitment_candidates_org_email", "organization_id", "email"),
+        Index("ix_recruitment_candidates_org_phone", "organization_id", "phone"),
+    )
+
+
+class ResumeModel(Base):
+    """One uploaded resume file and the result of parsing it.
+
+    ``status`` moves pending -> processing -> parsed | failed | duplicate. A
+    candidate can have several resumes (versions); the newest parsed one drives
+    the profile. ``parsed`` keeps the full structured result for audit.
+    """
+
+    __tablename__ = "recruitment_resumes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    candidate_id = Column(
+        Integer,
+        ForeignKey("recruitment_candidates.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
+    filename = Column(String(300), nullable=False)
+    storage_key = Column(String(600), nullable=False)
+    mime_type = Column(String(120), nullable=False, default="", server_default="")
+    file_size_bytes = Column(Integer, nullable=False, default=0, server_default="0")
+    file_hash = Column(String(64), nullable=False)
+    text_hash = Column(String(64), nullable=True)
+    source = Column(String(20), nullable=False, default="upload", server_default="upload")
+    status = Column(String(20), nullable=False, default="pending", server_default="pending")
+    error = Column(Text, nullable=False, default="", server_default="")
+    duplicate_of_id = Column(Integer, nullable=True)
+    extracted_text = Column(Text, nullable=False, default="", server_default="")
+    extraction = Column(JSON, nullable=False, default=dict)
+    parsed = Column(JSON, nullable=False, default=dict)
+    parser_model = Column(String(120), nullable=False, default="", server_default="")
+    uploaded_by = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at = Column(DateTime(timezone=True), default=_utcnow)
+    processed_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("ix_recruitment_resumes_org_created", "organization_id", "created_at"),
+        Index("ix_recruitment_resumes_org_file_hash", "organization_id", "file_hash"),
+        Index("ix_recruitment_resumes_org_text_hash", "organization_id", "text_hash"),
+        Index("ix_recruitment_resumes_org_status", "organization_id", "status"),
+    )
+
+
+class CandidateExperienceModel(Base):
+    """One job in a candidate's employment history."""
+
+    __tablename__ = "recruitment_experiences"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    candidate_id = Column(
+        Integer,
+        ForeignKey("recruitment_candidates.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    position = Column(Integer, nullable=False, default=0, server_default="0")
+    company = Column(String(200), nullable=False, default="", server_default="")
+    title = Column(String(200), nullable=False, default="", server_default="")
+    employment_type = Column(String(40), nullable=False, default="", server_default="")
+    location = Column(String(200), nullable=False, default="", server_default="")
+    start_date = Column(String(7), nullable=True)  # YYYY-MM
+    end_date = Column(String(7), nullable=True)  # YYYY-MM, empty when current
+    is_current = Column(Boolean, nullable=False, default=False, server_default="false")
+    months = Column(Integer, nullable=True)
+    industry = Column(String(120), nullable=False, default="", server_default="")
+    responsibilities = Column(JSON, nullable=False, default=list)
+    achievements = Column(JSON, nullable=False, default=list)
+    skills = Column(JSON, nullable=False, default=list)
+
+
+class CandidateEducationModel(Base):
+    __tablename__ = "recruitment_educations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    candidate_id = Column(
+        Integer,
+        ForeignKey("recruitment_candidates.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    position = Column(Integer, nullable=False, default=0, server_default="0")
+    degree = Column(String(200), nullable=False, default="", server_default="")
+    field_of_study = Column(String(200), nullable=False, default="", server_default="")
+    institution = Column(String(300), nullable=False, default="", server_default="")
+    start_year = Column(Integer, nullable=True)
+    end_year = Column(Integer, nullable=True)
+    grade = Column(String(60), nullable=False, default="", server_default="")
+
+
+class CandidateCertificationModel(Base):
+    """A certification, award or other achievement listed outside a job."""
+
+    __tablename__ = "recruitment_certifications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    candidate_id = Column(
+        Integer,
+        ForeignKey("recruitment_candidates.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind = Column(String(20), nullable=False, default="certification", server_default="certification")
+    name = Column(String(300), nullable=False)
+    issuer = Column(String(200), nullable=False, default="", server_default="")
+    year = Column(Integer, nullable=True)
+
+
+class CandidateSkillModel(Base):
+    """A skill on a candidate profile, one row per normalized skill name."""
+
+    __tablename__ = "recruitment_candidate_skills"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    candidate_id = Column(
+        Integer,
+        ForeignKey("recruitment_candidates.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name = Column(String(120), nullable=False)
+    normalized = Column(String(120), nullable=False)
+    category = Column(String(20), nullable=False, default="technical", server_default="technical")
+    months = Column(Integer, nullable=True)
+    last_used_year = Column(Integer, nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("candidate_id", "normalized", name="uq_candidate_skill"),
+        Index("ix_recruitment_skills_org_normalized", "organization_id", "normalized"),
+    )

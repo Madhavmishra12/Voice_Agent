@@ -121,6 +121,19 @@ COPY --from=ffmpeg-static /usr/local/bin/ffprobe /usr/local/bin/ffprobe
 # already provides libstdc++6, libgcc-s1, and ca-certificates that node needs.
 COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
 
+# Resume reading (api/services/recruitment/extraction.py): Tesseract and poppler
+# read scanned resumes (~40 MB, on by default). LibreOffice converts legacy
+# .doc/.rtf/.odt files (~400 MB): build with --build-arg RESUME_LEGACY_OFFICE=true.
+ARG RESUME_OCR=true
+ARG RESUME_LEGACY_OFFICE=false
+RUN set -e; pkgs=""; \
+    if [ "$RESUME_OCR" = "true" ]; then pkgs="tesseract-ocr tesseract-ocr-eng poppler-utils"; fi; \
+    if [ "$RESUME_LEGACY_OFFICE" = "true" ]; then pkgs="$pkgs libreoffice-writer-nogui"; fi; \
+    if [ -n "$pkgs" ]; then \
+        apt-get update && apt-get install -y --no-install-recommends $pkgs \
+        && apt-get clean && rm -rf /var/lib/apt/lists/*; \
+    fi
+
 # Copy the populated venv from the builder stage.
 COPY --from=builder /opt/venv /opt/venv
 

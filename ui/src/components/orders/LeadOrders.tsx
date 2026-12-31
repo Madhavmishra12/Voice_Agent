@@ -22,8 +22,8 @@ export function LeadOrders({ contactId }: { contactId: number }) {
     return (
         <section className="space-y-2">
             <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orders</h4>
-                <Link href="/orders" className="text-xs text-primary hover:underline">All orders</Link>
+                <h4 className="text-xs font-medium text-muted-foreground">Orders</h4>
+                <Link href="/orders" className="text-xs text-brand hover:underline">All orders</Link>
             </div>
             {orders === null ? (
                 <p className="text-sm text-muted-foreground">Loading…</p>
@@ -43,7 +43,7 @@ export function LeadOrders({ contactId }: { contactId: number }) {
                                 {order.total !== null ? ` · ${formatMoney(order.total, order.currency)}` : ""}
                                 {order.payment_method ? ` · ${PAYMENT_LABELS[order.payment_method]}` : ""}
                             </p>
-                            {order.needs_review && <p className="mt-1 flex items-center gap-1 text-xs text-amber-400"><AlertTriangle className="h-3 w-3" />{order.review_reason || "Needs a check"}</p>}
+                            {order.needs_review && <p className="mt-1 flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3" />{order.review_reason || "Needs a check"}</p>}
                         </li>
                     ))}
                 </ul>

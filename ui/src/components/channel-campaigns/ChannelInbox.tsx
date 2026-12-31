@@ -162,7 +162,7 @@ export function ChannelInbox({ channel }: { channel: InboxChannel }) {
     <PageLayout title={copy.title} description={`Every ${copy.noun} you send to your leads, in one place${isEmail ? ", with their replies" : ""}.`}>
       {!status?.connected ? (
         <div className="rounded-2xl border border-border bg-card p-8 text-center">
-          <Icon className="mx-auto mb-3 h-8 w-8 text-primary" />
+          <Icon className="mx-auto mb-3 h-8 w-8 text-brand" />
           <p className="font-semibold">Connect {isEmail ? "email" : "SMS"} first</p>
           <p className="mt-1 text-sm text-muted-foreground">Add your {isEmail ? "email account" : "Fast2SMS key"} on the Connection page, then come back here.</p>
           <Button asChild className="mt-4"><Link href="/campaigns/channels?tab=connections">Open connections</Link></Button>
@@ -170,7 +170,7 @@ export function ChannelInbox({ channel }: { channel: InboxChannel }) {
       ) : (
         <div className="space-y-4">
           <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 text-sm">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary"><Icon className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-brand"><Icon className="h-5 w-5" /></span>
             <div className="min-w-0">
               <p className="font-semibold">{status.display_name || (isEmail ? "Email" : "SMS")}</p>
               <p className="flex items-center gap-1 text-muted-foreground"><Info className="h-3.5 w-3.5 shrink-0" />{status.note}</p>
@@ -196,7 +196,7 @@ export function ChannelInbox({ channel }: { channel: InboxChannel }) {
                     onClick={() => setSelected(item.contact)}
                     className={cn("flex w-full items-start gap-3 border-b border-border px-4 py-3 text-left transition-colors hover:bg-raised/60", selected === item.contact && "bg-raised")}
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised text-primary"><UserRound className="h-4 w-4" /></span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised text-brand"><UserRound className="h-4 w-4" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate font-medium">{item.contact_name || label(item.contact)}</span>

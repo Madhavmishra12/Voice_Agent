@@ -31,7 +31,7 @@ const categoryTabs = [
   { value: 'what_went_well', label: 'What went well', icon: ArrowUpRight, tone: 'text-success' },
   { value: 'challenges', label: 'Challenges', icon: ArrowDownRight, tone: 'text-warning' },
   { value: 'flagged_issues', label: 'Flagged issues', icon: AlertTriangle, tone: 'text-destructive' },
-  { value: 'suggestions', label: 'Suggestions for Betterment', icon: Lightbulb, tone: 'text-primary' },
+  { value: 'suggestions', label: 'Suggestions for Betterment', icon: Lightbulb, tone: 'text-brand' },
 ] as const;
 
 function FeedbackList({
@@ -77,7 +77,7 @@ function FeedbackList({
             ) : (
               <p className="text-sm text-muted-foreground">Parent rated this area.</p>
             )}
-            <Link className="inline-flex text-sm font-medium text-primary hover:underline" href={`/workflow/${workflowId}/run/${entry.run_id}`}>
+            <Link className="inline-flex text-sm font-medium text-brand hover:underline" href={`/workflow/${workflowId}/run/${entry.run_id}`}>
               Open call #{entry.run_id}
             </Link>
           </CardContent>

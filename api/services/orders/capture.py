@@ -104,7 +104,11 @@ def format_catalog(products: list[Any]) -> str:
     """One line per item the shop sells, for the agent's prompt."""
     lines = []
     for product in products[:CATALOG_ITEM_LIMIT]:
-        line = f"- {product.name}: {_price(product.unit_price, product.currency)} per {product.unit}"
+        if product.unit_price and product.unit_price > 0:
+            price = f"{_price(product.unit_price, product.currency)} per {product.unit}"
+        else:  # no fixed price: the shop quotes it (e.g. made-to-order cakes)
+            price = "no fixed price, the team confirms it on a call"
+        line = f"- {product.name}: {price}"
         if product.sku:
             line += f" [{product.sku}]"
         if (product.description or "").strip():

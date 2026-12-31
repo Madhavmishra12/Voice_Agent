@@ -94,7 +94,7 @@ export default function QuotesPage() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {tiles.map((tile) => (
                     <div key={tile.label} className="rounded-2xl border border-border bg-card p-4">
-                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{tile.label}</p>
+                        <p className="text-xs font-medium text-muted-foreground">{tile.label}</p>
                         <p className="mt-2 text-2xl font-bold tracking-tight text-foreground">{tile.value}</p>
                     </div>
                 ))}
@@ -106,7 +106,7 @@ export default function QuotesPage() {
                 <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading…</div>
             ) : visible.length === 0 ? (
                 <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card/60 py-20 text-center">
-                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-primary">{kind === "quote" ? <FileText className="h-7 w-7" /> : <ReceiptText className="h-7 w-7" />}</span>
+                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-brand">{kind === "quote" ? <FileText className="h-7 w-7" /> : <ReceiptText className="h-7 w-7" />}</span>
                     <p className="mt-4 font-semibold text-foreground">{ofKind.length ? "Nothing matches your search" : kind === "quote" ? "No quotes yet" : "No invoices yet"}</p>
                     <p className="mt-1 max-w-sm text-sm text-muted-foreground">Pick a lead from your CRM, add products and send a printable PDF.</p>
                     {!ofKind.length && <Button asChild className="mt-5"><Link href={`/quotes/new?kind=${kind}`}><Plus className="mr-1 h-4 w-4" />Create {kind === "quote" ? "a quote" : "an invoice"}</Link></Button>}
@@ -115,7 +115,7 @@ export default function QuotesPage() {
                 <div className="overflow-x-auto rounded-2xl border border-border bg-card">
                     <table className="w-full min-w-[720px] text-sm">
                         <thead>
-                            <tr className="border-b border-border text-left text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                            <tr className="border-b border-border text-left text-xs text-muted-foreground">
                                 <th className="px-5 py-3 font-semibold">Number</th>
                                 <th className="px-5 py-3 font-semibold">Customer</th>
                                 <th className="px-5 py-3 font-semibold">Issued</th>
@@ -128,7 +128,7 @@ export default function QuotesPage() {
                         <tbody>
                             {visible.map((d) => (
                                 <tr key={d.id} className="border-b border-border/60 last:border-0 hover:bg-raised/50">
-                                    <td className="px-5 py-3"><Link href={`/quotes/${d.id}`} className="font-semibold text-primary hover:underline">{d.number}</Link></td>
+                                    <td className="px-5 py-3"><Link href={`/quotes/${d.id}`} className="font-semibold text-brand hover:underline">{d.number}</Link></td>
                                     <td className="px-5 py-3 text-foreground">{d.customer_name}</td>
                                     <td className="px-5 py-3 text-muted-foreground">{d.issue_date ? new Date(d.issue_date).toLocaleDateString() : "—"}</td>
                                     <td className="px-5 py-3 text-muted-foreground">{d.due_date ? new Date(d.due_date).toLocaleDateString() : "—"}</td>

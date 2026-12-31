@@ -35,6 +35,20 @@ class CRMClient(BaseDBClient):
             )
             return result.scalar_one_or_none()
 
+    async def list_crm_contact_created_times(
+        self, organization_id: int, *, created_from: datetime, created_to: datetime
+    ) -> list[datetime]:
+        """When each lead in the window was created, for dashboard trends."""
+        async with self.async_session() as session:
+            result = await session.execute(
+                select(CRMContactModel.created_at).where(
+                    CRMContactModel.organization_id == organization_id,
+                    CRMContactModel.created_at >= created_from,
+                    CRMContactModel.created_at < created_to,
+                )
+            )
+            return [value for value in result.scalars().all() if value is not None]
+
     async def list_crm_contacts(
         self,
         organization_id: int,

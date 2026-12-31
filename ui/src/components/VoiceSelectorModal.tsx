@@ -414,7 +414,7 @@ export const VoiceSelectorModal: React.FC<VoiceSelectorModalProps> = ({
                                                 className={cn(
                                                     "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
                                                     voice.preview_url
-                                                        ? "bg-primary/10 text-primary hover:bg-primary/20"
+                                                        ? "bg-primary/10 text-brand hover:bg-primary/20"
                                                         : "bg-muted text-muted-foreground",
                                                 )}
                                             >
@@ -427,7 +427,7 @@ export const VoiceSelectorModal: React.FC<VoiceSelectorModalProps> = ({
                                             <span className="flex min-w-0 flex-1 flex-col">
                                                 <span className="flex items-center gap-2">
                                                     <span className="truncate text-sm font-medium">{voice.name}</span>
-                                                    {isSelected && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                                                    {isSelected && <Check className="h-4 w-4 shrink-0 text-brand" />}
                                                 </span>
                                                 {voiceTraits(voice) && (
                                                     <span className="truncate text-xs text-muted-foreground">

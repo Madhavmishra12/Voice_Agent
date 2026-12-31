@@ -57,7 +57,7 @@ export function LLMFallbackEditor({ saved, catalog, connections, onSaved }: {
             <p className="max-w-2xl text-sm text-muted-foreground">Keep conversations moving when an LLM is slow or unavailable. Each response starts with your primary LLM; the first answer from an eligible request serves that response.</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-4">
-            <div><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Primary LLM</p><p className="mt-1 font-medium">{primary?.name || "Unavailable connection"} <span className="font-normal text-muted-foreground">· {String(primaryModel || "Provider default")}</span></p></div>
+            <div><p className="text-xs font-medium text-muted-foreground">Primary LLM</p><p className="mt-1 font-medium">{primary?.name || "Unavailable connection"} <span className="font-normal text-muted-foreground">· {String(primaryModel || "Provider default")}</span></p></div>
             <Button asChild variant="ghost" size="sm"><Link href={`/model-configurations/${saved.uuid}`}>Edit primary</Link></Button>
         </div>
         {saved.configuration.mode === "realtime" && <p className="text-sm text-muted-foreground">These rules apply to the separate text LLM. They do not switch the realtime audio model.</p>}

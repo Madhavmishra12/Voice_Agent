@@ -44,7 +44,7 @@ export function KnowledgeBaseTestDialog({ knowledgeBase, onClose }: {
         <Dialog open={knowledgeBase !== null} onOpenChange={(open) => { if (!open) close(); }}>
             <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><FlaskConical className="h-5 w-5 text-primary" /> Test knowledge base</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><FlaskConical className="h-5 w-5 text-brand" /> Test knowledge base</DialogTitle>
                     <DialogDescription>Ask a question a caller might ask about {knowledgeBase?.name}. You will see the passages that best match it.</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={run} className="flex gap-2">
@@ -64,7 +64,7 @@ export function KnowledgeBaseTestDialog({ knowledgeBase, onClose }: {
                         ) : results.map((result, index) => (
                             <div key={`${result.filename}-${index}`} className="rounded-xl border border-border bg-card p-4">
                                 <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-                                    <span className="truncate font-medium text-primary">{result.filename}</span>
+                                    <span className="truncate font-medium text-brand">{result.filename}</span>
                                     <span className="shrink-0 tabular-nums text-muted-foreground">{Math.round(Math.min(result.score, 1) * 100)}% match</span>
                                 </div>
                                 <p className="whitespace-pre-line text-sm text-secondary-foreground">{result.text}</p>

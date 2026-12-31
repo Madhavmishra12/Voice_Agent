@@ -59,7 +59,7 @@ export function MCPSection() {
           <Link
             href="/api-keys"
             target="_blank"
-            className="text-primary underline hover:no-underline"
+            className="text-brand underline hover:no-underline"
           >
             Get your API key
           </Link>
@@ -107,7 +107,7 @@ export function MCPSection() {
           href="https://fcoused.com/integrations/mcp"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary underline hover:no-underline"
+          className="text-brand underline hover:no-underline"
         >
           MCP integration guide
         </Link>

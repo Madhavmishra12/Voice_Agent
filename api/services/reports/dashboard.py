@@ -80,6 +80,20 @@ class DashboardService:
 
         metrics = self._metrics(runs)
         previous = self._metrics(previous_runs)
+        orders = await db_client.list_order_totals(
+            organization_id, created_from=start_utc, created_to=end_utc
+        )
+        previous_orders = await db_client.list_order_totals(
+            organization_id, created_from=previous_start_utc, created_to=start_utc
+        )
+        leads = await db_client.list_crm_contact_created_times(
+            organization_id, created_from=start_utc, created_to=end_utc
+        )
+        previous_leads = await db_client.list_crm_contact_created_times(
+            organization_id, created_from=previous_start_utc, created_to=start_utc
+        )
+        daily = self._daily(runs, zone, start_day, today)
+        self._add_business_daily(daily, orders, leads, zone)
         return {
             "days": days,
             "timezone": timezone,
@@ -87,7 +101,9 @@ class DashboardService:
             "end_date": today.isoformat(),
             "metrics": metrics,
             "previous_metrics": previous,
-            "daily": self._daily(runs, zone, start_day, today),
+            "daily": daily,
+            "business": self._business(orders, leads),
+            "previous_business": self._business(previous_orders, previous_leads),
             "agents": await self._agents(organization_id, runs),
             "outcomes": self._outcomes(runs),
             "recent_calls": self._recent(runs[:8]),
@@ -127,6 +143,45 @@ class DashboardService:
             "outbound_calls": outbound,
             "web_calls": web,
         }
+
+    @staticmethod
+    def _counted(orders: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [o for o in orders if (o.get("status") or "") != "cancelled"]
+
+    def _business(
+        self, orders: list[dict[str, Any]], leads: list[datetime]
+    ) -> dict[str, Any]:
+        """Orders, sales and new leads in a window. Cancelled orders don't count."""
+        counted = self._counted(orders)
+        priced = [o for o in counted if (o.get("total") or 0) > 0]
+        revenue = round(sum(o["total"] for o in priced), 2)
+        return {
+            "orders": len(counted),
+            "revenue": revenue,
+            "average_order_value": round(revenue / len(priced), 2) if priced else None,
+            "currency": counted[0]["currency"] if counted else "INR",
+            "new_leads": len(leads),
+        }
+
+    def _add_business_daily(
+        self,
+        daily: list[dict[str, Any]],
+        orders: list[dict[str, Any]],
+        leads: list[datetime],
+        zone: ZoneInfo,
+    ) -> None:
+        by_day = {row["date"]: row for row in daily}
+        for row in daily:
+            row.update({"orders": 0, "revenue": 0.0, "leads": 0})
+        for order in self._counted(orders):
+            row = by_day.get(order["created_at"].astimezone(zone).date().isoformat())
+            if row is not None:
+                row["orders"] += 1
+                row["revenue"] = round(row["revenue"] + (order.get("total") or 0), 2)
+        for created in leads:
+            row = by_day.get(created.astimezone(zone).date().isoformat())
+            if row is not None:
+                row["leads"] += 1
 
     def _daily(
         self, runs: list[dict[str, Any]], zone: ZoneInfo, start: date, end: date

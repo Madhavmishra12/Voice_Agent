@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { PageLayout } from "@/components/layout/PageLayout";
@@ -26,6 +26,7 @@ export default function ProductsPage() {
     const [editing, setEditing] = useState<Product | null>(null);
     const [form, setForm] = useState<ProductInput | null>(null);
     const [saving, setSaving] = useState(false);
+    const [showArchived, setShowArchived] = useState(false);
 
     const load = useCallback(async () => {
         setError(null);
@@ -75,7 +76,9 @@ export default function ProductsPage() {
     };
 
     const query = search.trim().toLowerCase();
-    const visible = products.filter((p) => !query || p.name.toLowerCase().includes(query) || (p.sku ?? "").toLowerCase().includes(query));
+    const archivedCount = products.filter((p) => !p.is_active).length;
+    const activeCount = products.length - archivedCount;
+    const visible = products.filter((p) => (showArchived || p.is_active) && (!query || p.name.toLowerCase().includes(query) || (p.sku ?? "").toLowerCase().includes(query) || (p.description ?? "").toLowerCase().includes(query)));
 
     return (
         <PageLayout
@@ -83,48 +86,57 @@ export default function ProductsPage() {
             description="What you sell, with prices. Your order-taking AI agent reads this list on every call, so the price here is the price it quotes."
             actions={<Button onClick={() => open(null)}><Plus className="mr-1 h-4 w-4" />Add item</Button>}
         >
-            {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-foreground">{error}</p>}
+            {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-foreground">{error}</p>}
 
-            <div className="relative max-w-sm">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or SKU" className={cn(FIELD, "pl-9")} />
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, category or SKU" className={cn(FIELD, "pl-9")} />
+                </div>
+                <p className="text-sm text-muted-foreground"><span className="font-medium tabular-nums text-foreground">{activeCount}</span> items on the menu</p>
+                {archivedCount > 0 && (
+                    <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
+                        <Switch checked={showArchived} onCheckedChange={setShowArchived} aria-label="Show archived items" />
+                        Show archived ({archivedCount})
+                    </label>
+                )}
             </div>
 
             {loading ? (
                 <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading…</div>
             ) : visible.length === 0 ? (
-                <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card/60 py-20 text-center">
-                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-primary"><Package className="h-7 w-7" /></span>
-                    <p className="mt-4 font-semibold text-foreground">{products.length ? "No items match your search" : "Your menu is empty"}</p>
-                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">Add what you sell with a price. The AI agent quotes from this list.</p>
+                <div className="rounded-md border border-dashed border-border px-6 py-16 text-center">
+                    <p className="font-medium text-foreground">{products.length ? "No items match your search" : "Your menu is empty"}</p>
+                    <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Add what you sell with a price. The AI agent quotes from this list.</p>
                     {!products.length && <Button className="mt-5" onClick={() => open(null)}><Plus className="mr-1 h-4 w-4" />Add your first item</Button>}
                 </div>
             ) : (
-                <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+                <div className="overflow-x-auto rounded-md border border-border">
                     <table className="w-full min-w-[680px] text-sm">
-                        <thead>
-                            <tr className="border-b border-border text-left text-xs uppercase tracking-[0.12em] text-muted-foreground">
-                                <th className="px-5 py-3 font-semibold">Product</th>
-                                <th className="px-5 py-3 font-semibold">SKU</th>
-                                <th className="px-5 py-3 text-right font-semibold">Price</th>
-                                <th className="px-5 py-3 text-right font-semibold">Tax</th>
-                                <th className="px-5 py-3 font-semibold">Status</th>
+                        <thead className="bg-card">
+                            <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                                <th className="px-5 py-2.5 font-medium">Product</th>
+                                <th className="px-5 py-2.5 font-medium">SKU</th>
+                                <th className="px-5 py-2.5 text-right font-medium">Price</th>
+                                <th className="px-5 py-2.5 text-right font-medium">Tax</th>
+                                <th className="px-5 py-2.5 font-medium">Status</th>
                                 <th className="px-5 py-3" />
                             </tr>
                         </thead>
                         <tbody>
                             {visible.map((product) => (
-                                <tr key={product.id} className="border-b border-border/60 last:border-0 hover:bg-raised/50">
+                                <tr key={product.id} className={cn("border-b border-border/70 transition-colors last:border-0 hover:bg-raised/60", !product.is_active && "opacity-60")}>
                                     <td className="px-5 py-3">
                                         <p className="font-medium text-foreground">{product.name}</p>
                                         {product.description && <p className="max-w-md truncate text-xs text-muted-foreground">{product.description}</p>}
                                     </td>
                                     <td className="px-5 py-3 text-secondary-foreground">{product.sku || "—"}</td>
-                                    <td className="px-5 py-3 text-right font-medium text-foreground">{formatMoney(product.unit_price, product.currency)}<span className="text-xs font-normal text-muted-foreground"> / {product.unit}</span></td>
+                                    <td className="whitespace-nowrap px-5 py-3 text-right font-medium tabular-nums text-foreground">{formatMoney(product.unit_price, product.currency)}<span className="text-xs font-normal text-muted-foreground"> / {product.unit}</span></td>
                                     <td className="px-5 py-3 text-right text-secondary-foreground">{product.tax_rate}%</td>
                                     <td className="px-5 py-3">
-                                        <span className={cn("rounded-full border px-2.5 py-0.5 text-xs font-medium", product.is_active ? "border-success/30 bg-success/10 text-success" : "border-border bg-raised text-muted-foreground")}>
-                                            {product.is_active ? "Active" : "Archived"}
+                                        <span className="inline-flex items-center gap-2 text-sm text-secondary-foreground">
+                                            <span aria-hidden className={cn("h-2 w-2 rounded-full", product.is_active ? "bg-success" : "bg-muted-foreground/60")} />
+                                            {product.is_active ? "On the menu" : "Archived"}
                                         </span>
                                     </td>
                                     <td className="px-5 py-3 text-right">

@@ -2,6 +2,7 @@ import "./globals.css";
 
 import { GoogleTagManager } from "@next/third-parties/google";
 import type { Metadata } from "next";
+import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Devanagari } from "next/font/google";
 import { Suspense } from "react";
 
 import ChatwootWidget from "@/components/ChatwootWidget";
@@ -19,6 +20,28 @@ import { OnboardingProvider } from "@/context/OnboardingContext";
 import { OrgConfigProvider } from "@/context/OrgConfigContext";
 import { TelephonyConfigWarningsProvider } from "@/context/TelephonyConfigWarningsContext";
 import { AuthProvider } from "@/lib/auth";
+
+// One type family for the whole app (see ui/DESIGN.md): Plex Sans for Latin,
+// its Devanagari companion for Hindi order notes and transcripts, Plex Mono
+// for IDs, phone numbers and amounts that should line up.
+const plexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-sans",
+  display: "swap",
+});
+const plexDevanagari = IBM_Plex_Sans_Devanagari({
+  subsets: ["devanagari"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-devanagari",
+  display: "swap",
+});
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-plex-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Fcoused | Intelligence Amplified",
@@ -38,27 +61,21 @@ export default function RootLayout({
   const showEventBanner = process.env.NEXT_PUBLIC_EVENT_BANNER?.trim() === "1";
 
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${plexSans.variable} ${plexDevanagari.variable} ${plexMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        <meta name="theme-color" content="#10131b" />
-        {/* Set the charcoal theme before React hydrates to avoid a light flash. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                document.documentElement.classList.remove('light');
-                document.documentElement.classList.add('dark');
-              })();
-            `,
-          }}
-        />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f7f5" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131315" />
       </head>
       <body
         suppressHydrationWarning
         className="antialiased">
         {gtmId ? <GoogleTagManager gtmId={gtmId} /> : null}
         {metaPixelId ? <MetaPixel pixelId={metaPixelId} /> : null}
-        <ThemeProvider attribute="class" forcedTheme="dark" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <SentryErrorBoundary>
             {/* Above the app chrome on every route (auth pages included). It
                 is sticky at top-0 and publishes --event-banner-h, which the

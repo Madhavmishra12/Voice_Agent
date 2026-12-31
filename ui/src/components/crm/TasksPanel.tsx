@@ -40,7 +40,7 @@ export function TasksList({ tasks, compact = false, onToggleDone, onEdit, onDele
   if (tasks.length === 0) {
     return (
       <div className={cn("flex flex-col items-center justify-center text-center", compact ? "py-6" : "py-20")}>
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15 text-primary"><ClipboardList className="h-6 w-6" /></span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15 text-brand"><ClipboardList className="h-6 w-6" /></span>
         <p className="mt-3 font-semibold">No tasks found</p>
         <p className="mt-1 max-w-xs text-sm text-muted-foreground">Try adjusting your task filters or create a new task.</p>
         <Button className="mt-4" size="sm" onClick={onCreate}><Plus className="mr-1 h-4 w-4" />Create task</Button>

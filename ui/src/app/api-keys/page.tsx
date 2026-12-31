@@ -452,7 +452,7 @@ export default function APIKeysPage() {
                             </Button>
                         ) : (
                             <span className="text">
-                                To generate additional service keys, <a href="https://voice.fcoused.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Sign up on voice.fcoused.com</a>
+                                To generate additional service keys, <a href="https://voice.fcoused.com" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">Sign up on voice.fcoused.com</a>
                             </span>
                         )}</>}>
                     {isServiceKeysLoading ? (
