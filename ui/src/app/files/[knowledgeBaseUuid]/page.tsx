@@ -34,7 +34,7 @@ function Section({ icon: Icon, title, description, children }: {
     return (
         <section className="rounded-2xl border border-border bg-card p-5">
             <div className="mb-4 flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-raised text-primary"><Icon className="h-4 w-4" /></span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-raised text-brand"><Icon className="h-4 w-4" /></span>
                 <div>
                     <h2 className="font-semibold text-foreground">{title}</h2>
                     <p className="text-sm text-muted-foreground">{description}</p>
@@ -244,7 +244,7 @@ export default function KnowledgeBaseDetailPage() {
                         {faqs.map((faq, index) => (
                             <div key={index} className="rounded-xl border border-border bg-background/40 p-4">
                                 <div className="mb-3 flex items-center justify-between">
-                                    <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">FAQ #{index + 1}</span>
+                                    <span className="text-xs font-medium text-muted-foreground">FAQ #{index + 1}</span>
                                     <Button variant="ghost" size="icon" aria-label={`Remove FAQ ${index + 1}`} className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                         onClick={() => setFaqs((current) => current.length === 1 ? [blankFaq()] : current.filter((_, i) => i !== index))}>
                                         <Trash2 className="h-4 w-4" />

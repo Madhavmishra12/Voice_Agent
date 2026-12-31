@@ -1,6 +1,5 @@
 "use client";
 
-import { Gauge } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -33,14 +32,11 @@ export function SidebarUsageCard() {
     return (
         <Link
             href="/usage"
-            className="block rounded-2xl border border-border bg-gradient-to-br from-accent to-card p-3 transition-colors hover:border-primary/50"
+            className="block rounded-md border border-border px-3 py-2.5 transition-colors hover:bg-raised/60"
         >
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                <Gauge className="h-3.5 w-3.5 text-primary" />
-                Usage this month
-            </div>
-            <div className="mt-1.5 flex items-baseline gap-1.5">
-                <span className="text-xl font-bold text-foreground">{minutes ?? "—"}</span>
+            <div className="text-xs text-muted-foreground">Usage this month</div>
+            <div className="mt-0.5 flex items-baseline gap-1.5">
+                <span className="text-base font-semibold tabular-nums text-foreground">{minutes ?? "—"}</span>
                 <span className="text-xs text-muted-foreground">call minutes</span>
             </div>
             {typeof usage?.used_amount_usd === "number" && (

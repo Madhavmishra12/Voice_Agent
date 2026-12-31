@@ -25,7 +25,7 @@ const TABS: Array<{ id: Tab; label: string; icon: typeof UserRound }> = [
   { id: "tasks", label: "Tasks", icon: ListTodo },
 ];
 const EMPTY_LIST: CRMContactList = { contacts: [], total: 0, stages: DEFAULT_STAGES, stage_counts: {}, stage_colors: {} };
-const controlClass = "h-9 rounded-lg border border-input bg-background px-3 text-sm shadow-xs";
+const controlClass = "h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs";
 
 type Confirm = { kind: "lead"; contact: CRMContact } | { kind: "task"; task: CRMTask } | null;
 
@@ -167,21 +167,21 @@ function LeadManagement() {
         <StatCard label="Open tasks" value={openTasks} hint={overdueTasks ? `${overdueTasks} overdue` : undefined} icon={<ListTodo className="h-5 w-5" />} />
       </div>
 
-      <main className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs">
+      <main className="space-y-4 rounded-md border border-border bg-card p-4">
         {/* View switcher + search */}
         <div className="flex flex-wrap items-center gap-3">
-          <div role="tablist" aria-label="CRM views" className="flex rounded-xl bg-raised p-1">
+          <div role="tablist" aria-label="CRM views" className="flex rounded-md border border-border p-0.5">
             {TABS.map(({ id, label, icon: Icon }) => (
               <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)}
-                className={cn("flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition", tab === id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-                <Icon className="h-4 w-4" />{label}
+                className={cn("flex items-center gap-1.5 rounded-[5px] px-3 py-1 text-sm transition-colors", tab === id ? "bg-raised font-medium text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                <Icon className="h-3.5 w-3.5" />{label}
               </button>
             ))}
           </div>
           {tab !== "tasks" && (
             <div className="relative min-w-56 flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, phone, email or company" className="h-9 rounded-lg pl-9" aria-label="Search leads" />
+              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, phone, email or company" className="h-9 pl-9" aria-label="Search leads" />
             </div>
           )}
         </div>
@@ -233,7 +233,7 @@ function LeadManagement() {
             <FunnelBoard data={list} onOpen={(contact) => setDrawerId(contact.id)} onStageChange={(contact, stage) => void changeStage(contact, stage)} onCreateInStage={(stage) => setLeadDialog({ open: true, contact: null, stage })} />
           ) : list.contacts.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary"><LayoutList className="h-7 w-7" /></span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-brand"><LayoutList className="h-7 w-7" /></span>
               <p className="mt-4 font-semibold">No leads found</p>
               <p className="mt-1 text-sm text-muted-foreground">{filtersActive ? "Try adjusting your filters or create a new lead." : "Create your first lead to start filling your funnel."}</p>
               <Button className="mt-5" onClick={createLead}><Plus className="mr-1 h-4 w-4" />Create Lead</Button>
@@ -305,17 +305,18 @@ function LeadManagement() {
   );
 }
 
-function StatCard({ label, value, icon, dot, hint }: { label: string; value: number; icon?: React.ReactNode; dot?: string; hint?: string }) {
+function StatCard({ label, value, dot, hint }: { label: string; value: number; /** Not drawn (ui/DESIGN.md). */ icon?: React.ReactNode; dot?: string; hint?: string }) {
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary" style={dot ? { backgroundColor: `${dot}22`, color: dot } : undefined}>
-        {icon ?? <span className="h-3 w-3 rounded-full" style={{ backgroundColor: dot }} />}
-      </span>
-      <div className="min-w-0">
-        <p className="truncate text-sm text-muted-foreground">{label}</p>
-        <p className="text-2xl font-semibold leading-tight">{value}</p>
-        {hint && <p className="text-xs font-medium text-destructive">{hint}</p>}
-      </div>
+    // A stage keeps its colour dot because the colour means something.
+    <div className="rounded-md border border-border bg-card px-4 py-3">
+      <p className="flex items-center gap-2 truncate text-sm text-muted-foreground">
+        {dot && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: dot }} />}
+        {label}
+      </p>
+      <p className="mt-0.5 flex items-baseline gap-2">
+        <span className="text-2xl font-semibold tabular-nums leading-tight">{value}</span>
+        {hint && <span className="text-xs font-medium text-destructive">{hint}</span>}
+      </p>
     </div>
   );
 }

@@ -64,3 +64,35 @@ def test_metrics_empty_period():
     assert metrics["total_calls"] == 0
     assert metrics["connect_rate"] is None
     assert metrics["average_duration_seconds"] is None
+
+
+def test_business_sums_skip_cancelled_and_unpriced_orders():
+    when = datetime(2026, 12, 30, 6, 0, tzinfo=UTC)
+    orders = [
+        {"created_at": when, "total": 500.0, "currency": "INR", "status": "new"},
+        {"created_at": when, "total": 300.0, "currency": "INR", "status": "completed"},
+        {"created_at": when, "total": None, "currency": "INR", "status": "new"},
+        {"created_at": when, "total": 900.0, "currency": "INR", "status": "cancelled"},
+    ]
+    result = DashboardService()._business(orders, [when, when])
+    assert result == {
+        "orders": 3,
+        "revenue": 800.0,
+        "average_order_value": 400.0,
+        "currency": "INR",
+        "new_leads": 2,
+    }
+
+
+def test_business_daily_buckets_by_local_day():
+    from zoneinfo import ZoneInfo
+
+    daily = [{"date": "2026-12-30"}, {"date": "2026-12-31"}]
+    # 20:00 UTC on the 30th is 01:30 on the 31st in India.
+    late = datetime(2026, 12, 30, 20, 0, tzinfo=UTC)
+    orders = [{"created_at": late, "total": 250.0, "currency": "INR", "status": "new"}]
+    DashboardService()._add_business_daily(
+        daily, orders, [late], ZoneInfo("Asia/Kolkata")
+    )
+    assert daily[0] == {"date": "2026-12-30", "orders": 0, "revenue": 0.0, "leads": 0}
+    assert daily[1] == {"date": "2026-12-31", "orders": 1, "revenue": 250.0, "leads": 1}

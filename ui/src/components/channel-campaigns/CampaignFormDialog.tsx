@@ -110,7 +110,7 @@ export function CampaignFormDialog({ open, onOpenChange, campaign, stages, agent
                   <button key={channel.id} type="button" aria-pressed={active} onClick={() => toggleChannel(channel.id)} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition", active ? "border-primary bg-accent ring-1 ring-primary/30" : "border-border hover:border-primary/50")}>
                     <ChannelMark id={channel.id} className="h-5 w-5" />
                     <span className="min-w-0 flex-1 truncate font-medium">{channel.short}</span>
-                    {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                    {active && <Check className="h-4 w-4 shrink-0 text-brand" />}
                   </button>
                 );
               })}

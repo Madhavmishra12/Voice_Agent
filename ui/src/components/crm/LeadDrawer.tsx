@@ -53,7 +53,7 @@ export function LeadDrawer({ contact, list, tasks, onClose, onStageChange, onSav
 
             <div className="space-y-6 px-4 pb-6">
               <section className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Funnel stage</h4>
+                <h4 className="text-xs font-medium text-muted-foreground">Funnel stage</h4>
                 <div className="flex flex-wrap gap-1.5">
                   {list.stages.map((stage) => {
                     const active = stage === contact.stage;
@@ -70,9 +70,9 @@ export function LeadDrawer({ contact, list, tasks, onClose, onStageChange, onSav
               </section>
 
               <section className="space-y-2 text-sm">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Details</h4>
-                {contact.phone && <a href={`tel:${contact.phone}`} className="flex items-center gap-2 hover:text-primary"><Phone className="h-4 w-4 text-muted-foreground" />{contact.phone}</a>}
-                {contact.email && <a href={`mailto:${contact.email}`} className="flex items-center gap-2 hover:text-primary"><Mail className="h-4 w-4 text-muted-foreground" />{contact.email}</a>}
+                <h4 className="text-xs font-medium text-muted-foreground">Details</h4>
+                {contact.phone && <a href={`tel:${contact.phone}`} className="flex items-center gap-2 hover:text-brand"><Phone className="h-4 w-4 text-muted-foreground" />{contact.phone}</a>}
+                {contact.email && <a href={`mailto:${contact.email}`} className="flex items-center gap-2 hover:text-brand"><Mail className="h-4 w-4 text-muted-foreground" />{contact.email}</a>}
                 {contact.company && <p className="flex items-center gap-2"><Building2 className="h-4 w-4 text-muted-foreground" />{contact.company}</p>}
                 <dl className="grid grid-cols-2 gap-3 rounded-lg bg-raised p-3 text-xs">
                   <div><dt className="text-muted-foreground">Owner</dt><dd className="mt-0.5 truncate font-medium">{contact.owner_email ?? "—"}</dd></div>
@@ -85,7 +85,7 @@ export function LeadDrawer({ contact, list, tasks, onClose, onStageChange, onSav
               <LeadOrders contactId={contact.id} />
 
               <section className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Notes</h4>
+                <h4 className="text-xs font-medium text-muted-foreground">Notes</h4>
                 <Textarea rows={4} maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Add context for your team…" aria-label="Lead notes" />
                 {notes !== contact.notes && (
                   <div className="flex justify-end gap-2">
@@ -97,7 +97,7 @@ export function LeadDrawer({ contact, list, tasks, onClose, onStageChange, onSav
 
               <section className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tasks</h4>
+                  <h4 className="text-xs font-medium text-muted-foreground">Tasks</h4>
                   <Button size="sm" variant="ghost" onClick={() => onCreateTask(contact)}><Plus className="mr-1 h-3.5 w-3.5" />Add task</Button>
                 </div>
                 <TasksList compact tasks={leadTasks} onCreate={() => onCreateTask(contact)} {...taskHandlers} />

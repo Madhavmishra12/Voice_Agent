@@ -24,6 +24,7 @@ import {
   ReceiptText,
   Settings,
   ShoppingBag,
+  UserSearch,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -33,6 +34,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { SidebarTeamSwitcher } from "@/components/layout/SidebarTeamSwitcher";
 import { SidebarUsageCard } from "@/components/layout/SidebarUsageCard";
 import { SupportChatDialog } from "@/components/layout/SupportChatDialog";
+import { ThemeMenuItems } from "@/components/layout/ThemeMenuItems";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -86,6 +88,12 @@ const ALL_NAV_ITEMS: SidebarNavItem[] = [
   { title: "Lead Management", url: "/crm", icon: Contact },
   { title: "Orders", url: "/orders", icon: ShoppingBag },
   { title: "Menu", url: "/products", icon: Package },
+  {
+    title: "Recruitment",
+    url: "/recruitment/candidates",
+    icon: UserSearch,
+    children: [{ title: "Candidates", url: "/recruitment/candidates" }],
+  },
   { title: "Dialer", url: "/dialer", icon: PhoneCall },
   { title: "Quote & Invoice", url: "/quotes", icon: ReceiptText },
   {
@@ -278,7 +286,7 @@ export function AppSidebar() {
           <Icon
             className={cn(
               "h-4 w-4 shrink-0",
-              isItemActive && "text-cta drop-shadow-[0_0_6px_rgba(214,168,79,0.55)]"
+              isItemActive && "text-brand drop-shadow-[0_0_6px_rgba(214,168,79,0.55)]"
             )}
           />
           <span
@@ -288,7 +296,7 @@ export function AppSidebar() {
             {item.title}
           </span>
           {item.badge && !isCollapsed && (
-            <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-[9px] font-bold tracking-wider text-primary">
+            <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-[9px] font-bold tracking-wider text-brand">
               {item.badge}
             </span>
           )}
@@ -368,7 +376,7 @@ export function AppSidebar() {
   );
 
   return (
-    <Sidebar collapsible="icon" variant="floating" className="app-sidebar-dock py-4">
+    <Sidebar collapsible="icon" variant="sidebar" className="app-sidebar-dock">
       <SidebarHeader className="px-2 py-3 notranslate" translate="no">
         <div className="flex items-center justify-between">
           <div className={cn("flex items-center gap-2", isCollapsed && "hidden")}>
@@ -491,6 +499,7 @@ export function AppSidebar() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <ThemeMenuItems />
                   <DropdownMenuItem onClick={() => logout()} className="cursor-pointer">
                     <LogOut className="mr-2 h-4 w-4" />
                     Sign out
@@ -524,6 +533,7 @@ export function AppSidebar() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <ThemeMenuItems />
                   <DropdownMenuItem onClick={() => router.push("/handler/account-settings")} className="cursor-pointer">
                     <Settings className="mr-2 h-4 w-4" />
                     Account settings

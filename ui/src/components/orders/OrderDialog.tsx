@@ -88,13 +88,13 @@ export function OrderDialog({ open, order, onClose, onSave }: {
                 </DialogHeader>
 
                 {order?.needs_review && (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-foreground">
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                    <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                         <span>{order.review_reason || "This order needs a check."} Call the customer to confirm, then save it as reviewed.</span>
                     </div>
                 )}
                 {order?.workflow_run_id && order.workflow_id && (
-                    <Link href={`/workflow/${order.workflow_id}/run/${order.workflow_run_id}`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline" target="_blank">
+                    <Link href={`/workflow/${order.workflow_id}/run/${order.workflow_run_id}`} className="inline-flex items-center gap-1 text-sm text-brand hover:underline" target="_blank">
                         Listen to the call and read the transcript <ExternalLink className="h-3.5 w-3.5" />
                     </Link>
                 )}
@@ -157,7 +157,7 @@ export function OrderDialog({ open, order, onClose, onSave }: {
                         <Label htmlFor="o-total">Total (₹)</Label>
                         <Input id="o-total" type="number" min={0} className={FIELD} value={form.total ?? ""} placeholder={itemsTotal !== null ? String(itemsTotal) : ""} onChange={(e) => setForm({ ...form, total: e.target.value === "" ? null : Number(e.target.value) })} />
                         {itemsTotal !== null && form.total !== itemsTotal && (
-                            <button type="button" className="text-xs text-primary hover:underline" onClick={() => setForm({ ...form, total: itemsTotal })}>Use item total ₹{itemsTotal}</button>
+                            <button type="button" className="text-xs text-brand hover:underline" onClick={() => setForm({ ...form, total: itemsTotal })}>Use item total ₹{itemsTotal}</button>
                         )}
                     </div>
                     <div className="space-y-2">

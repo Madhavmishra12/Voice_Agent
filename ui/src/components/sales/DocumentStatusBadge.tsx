@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 const STYLES: Record<string, string> = {
     draft: "border-border bg-raised text-muted-foreground",
-    sent: "border-primary/30 bg-primary/10 text-primary",
+    sent: "border-primary/30 bg-primary/10 text-brand",
     accepted: "border-success/30 bg-success/10 text-success",
     paid: "border-success/30 bg-success/10 text-success",
     partially_paid: "border-warning/40 bg-warning/10 text-warning",

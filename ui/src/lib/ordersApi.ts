@@ -62,13 +62,13 @@ export type OrderInput = {
 export type OrderSettings = { workflow_ids: number[]; prefix: string };
 export type OrderDay = "today" | "tomorrow" | "upcoming";
 
-export const ORDER_STATUSES: { id: OrderStatus; label: string; className: string }[] = [
-    { id: "new", label: "New", className: "border-primary/40 bg-primary/10 text-primary" },
-    { id: "confirmed", label: "Confirmed", className: "border-sky-500/40 bg-sky-500/10 text-sky-400" },
-    { id: "preparing", label: "Preparing", className: "border-amber-500/40 bg-amber-500/10 text-amber-400" },
-    { id: "ready", label: "Ready", className: "border-violet-500/40 bg-violet-500/10 text-violet-400" },
-    { id: "completed", label: "Completed", className: "border-success/30 bg-success/10 text-success" },
-    { id: "cancelled", label: "Cancelled", className: "border-border bg-raised text-muted-foreground" },
+export const ORDER_STATUSES: { id: OrderStatus; label: string; className: string; dot: string }[] = [
+    { id: "new", label: "New", className: "border-primary/40 bg-primary/10 text-brand", dot: "bg-primary" },
+    { id: "confirmed", label: "Confirmed", className: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400", dot: "bg-sky-400" },
+    { id: "preparing", label: "Preparing", className: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400", dot: "bg-amber-400" },
+    { id: "ready", label: "Ready", className: "border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-400", dot: "bg-violet-400" },
+    { id: "completed", label: "Completed", className: "border-success/30 bg-success/10 text-success", dot: "bg-success" },
+    { id: "cancelled", label: "Cancelled", className: "border-border bg-raised text-muted-foreground", dot: "bg-muted-foreground/60" },
 ];
 
 export function statusInfo(status: string) {

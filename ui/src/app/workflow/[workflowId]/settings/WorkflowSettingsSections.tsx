@@ -1550,7 +1550,7 @@ export function WorkflowSettingsSections({
                 {/* ---- Right-side sticky nav ---- */}
                 <nav className="hidden w-44 shrink-0 lg:block">
                     <div className="sticky top-20 space-y-1">
-                        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        <p className="mb-2 text-xs font-medium text-muted-foreground">
                             On this page
                         </p>
                         {navItems.map((item) => (

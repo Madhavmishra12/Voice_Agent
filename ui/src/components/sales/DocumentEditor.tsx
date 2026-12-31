@@ -230,7 +230,7 @@ export function DocumentEditor({ documentId, initialKind }: { documentId?: numbe
                     <section className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-semibold text-foreground">Items</h2>
-                            {products.length === 0 && <Link href="/products" className="text-xs text-primary hover:underline">Add products to pick from</Link>}
+                            {products.length === 0 && <Link href="/products" className="text-xs text-brand hover:underline">Add products to pick from</Link>}
                         </div>
                         <div className="space-y-3">
                             {form.items.map((item, index) => (
@@ -281,7 +281,7 @@ export function DocumentEditor({ documentId, initialKind }: { documentId?: numbe
                         <div className="flex justify-between text-secondary-foreground"><span>Subtotal</span><span>{formatMoney(totals.subtotal, form.currency)}</span></div>
                         {totals.discount > 0 && <div className="flex justify-between text-secondary-foreground"><span>Discount</span><span>−{formatMoney(totals.discount, form.currency)}</span></div>}
                         <div className="flex justify-between text-secondary-foreground"><span>Tax</span><span>{formatMoney(totals.tax, form.currency)}</span></div>
-                        <div className="flex justify-between border-t border-border pt-2 text-lg font-bold text-foreground"><span>Total</span><span className="text-primary">{formatMoney(totals.total, form.currency)}</span></div>
+                        <div className="flex justify-between border-t border-border pt-2 text-lg font-bold text-foreground"><span>Total</span><span className="text-brand">{formatMoney(totals.total, form.currency)}</span></div>
                         {doc && !isQuote && (
                             <>
                                 <div className="flex justify-between text-secondary-foreground"><span>Paid</span><span>{formatMoney(doc.amount_paid, doc.currency)}</span></div>

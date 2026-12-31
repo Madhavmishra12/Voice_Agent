@@ -872,7 +872,7 @@ export default function ProductSetupOnboardingPage() {
           <div className="flex items-center justify-between gap-4 lg:block">
             <BrandLogo className="h-14 max-w-[220px]" />
             <div className="min-w-0 lg:mt-10">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Workspace setup</p>
+              <p className="text-xs font-medium text-muted-foreground">Workspace setup</p>
               <div className="mt-2 flex items-center justify-between gap-3 text-sm text-secondary-foreground">
                 <span>Step {position} of {STEPS.length}</span>
                 <span className="rounded-full border border-border px-3 py-1 font-medium text-foreground">{progress}%</span>
@@ -939,7 +939,7 @@ export default function ProductSetupOnboardingPage() {
 
           <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-5 pb-32 pt-8 sm:px-8 sm:pt-12 lg:px-14">
             <div className="mb-8">
-              <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary lg:hidden">
+              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-brand lg:hidden">
                 <span>Step {position} of {STEPS.length}</span><ChevronRight className="h-3.5 w-3.5" /><span>{STEPS[position - 1]?.title}</span>
               </div>
               {renderStepHeading(step)}
@@ -980,12 +980,12 @@ export default function ProductSetupOnboardingPage() {
                           if (current.industry !== item.title) updateAnswer("business_types", []);
                           updateAnswer("industry", item.title);
                         }} aria-label={item.title} aria-pressed={active} className={cn("min-h-[172px] rounded-2xl border p-4 text-left transition sm:p-5", active ? "border-primary bg-accent text-accent-foreground ring-1 ring-primary/30 shadow-[0_12px_30px_rgba(0,0,0,0.18)]" : "border-border bg-card hover:border-primary/50 hover:bg-accent/50")}>
-                          <span className={cn("mb-4 flex h-11 w-11 items-center justify-center rounded-xl", active ? "bg-primary/15 text-primary" : "bg-raised text-muted-foreground")}>
+                          <span className={cn("mb-4 flex h-11 w-11 items-center justify-center rounded-xl", active ? "bg-primary/15 text-brand" : "bg-raised text-muted-foreground")}>
                             <Icon className="h-5 w-5" aria-hidden="true" />
                           </span>
                           <span className="block text-base font-semibold leading-5 text-foreground">{item.title}</span>
                           <span className="mt-2 block text-sm font-normal leading-5 text-muted-foreground">{item.description}</span>
-                          {active && <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary"><Check className="h-3.5 w-3.5" /> Selected</span>}
+                          {active && <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand"><Check className="h-3.5 w-3.5" /> Selected</span>}
                         </button>
                       );
                     })}
@@ -1001,7 +1001,7 @@ export default function ProductSetupOnboardingPage() {
                           const active = selectedBusinessTypes.includes(item.title);
                           return (
                             <button key={item.title} type="button" onClick={() => toggleListValue("business_types", item.title)} aria-pressed={active} className={cn("min-h-24 rounded-xl border p-4 text-left transition", active ? "border-primary bg-accent text-accent-foreground ring-1 ring-primary/30" : "border-border bg-card hover:border-primary/50 hover:bg-accent/50")}>
-                              <span className="flex items-start justify-between gap-3"><span className="font-semibold text-foreground">{item.title}</span>{active && <Check className="h-4 w-4 shrink-0 text-primary" />}</span>
+                              <span className="flex items-start justify-between gap-3"><span className="font-semibold text-foreground">{item.title}</span>{active && <Check className="h-4 w-4 shrink-0 text-brand" />}</span>
                               <span className="mt-2 block text-sm leading-5 text-muted-foreground">{item.description}</span>
                             </button>
                           );
@@ -1112,10 +1112,10 @@ export default function ProductSetupOnboardingPage() {
                         const active = crmMode === option.id;
                         return (
                           <button key={option.id} type="button" aria-pressed={active} onClick={() => updateAnswer("crm_mode", option.id)} className={cn("flex min-h-32 items-start gap-4 rounded-2xl border p-4 text-left transition sm:p-5", active ? "border-primary bg-accent ring-1 ring-primary/30" : "border-border bg-card hover:border-primary/50 hover:bg-accent/50")}>
-                            <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", active ? "bg-primary/15 text-primary" : "bg-raised text-muted-foreground")}><Icon className="h-6 w-6" aria-hidden="true" /></span>
+                            <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", active ? "bg-primary/15 text-brand" : "bg-raised text-muted-foreground")}><Icon className="h-6 w-6" aria-hidden="true" /></span>
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center justify-between gap-2 font-semibold text-foreground">{option.title}<span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded border", active ? "border-primary bg-primary text-primary-foreground" : "border-border")}>{active && <Check className="h-3.5 w-3.5" />}</span></span>
-                              {option.badge && <span className="mt-1 inline-flex rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{option.badge}</span>}
+                              {option.badge && <span className="mt-1 inline-flex rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-brand">{option.badge}</span>}
                               <span className="mt-2 block text-sm leading-5 text-muted-foreground">{option.description}</span>
                             </span>
                           </button>
@@ -1209,7 +1209,7 @@ export default function ProductSetupOnboardingPage() {
                   </section>
 
                   <div className="flex items-start gap-3 rounded-xl bg-raised p-4 text-sm leading-6 text-secondary-foreground">
-                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
                     <p>Your selections are saved as setup preferences. No calls, messages, emails, SMS, posts or ads go out until you connect the required providers and accounts and explicitly start a campaign.</p>
                   </div>
                 </div>
@@ -1266,7 +1266,7 @@ export default function ProductSetupOnboardingPage() {
                     <Textarea id="setup-agent-instructions" value={asString(current.instructions, DEFAULT_AGENT_INSTRUCTIONS)} onChange={(event) => updateAnswer("instructions", event.target.value)} rows={5} className="border-border bg-raised text-foreground" />
                   </Field>
                   <div className="flex items-start gap-3 rounded-xl border border-border bg-raised p-4 text-sm leading-6 text-secondary-foreground">
-                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
                     <p>Your voice and language preferences are saved with the agent. You can finish provider-specific voice selection when you review the agent after this guided setup.</p>
                   </div>
                 </div>
@@ -1275,7 +1275,7 @@ export default function ProductSetupOnboardingPage() {
               {step === 7 && (
                 <div className="max-w-3xl space-y-5">
                   <div className="rounded-2xl border-2 border-dashed border-border bg-card/70 p-6 text-center sm:p-10">
-                    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-raised text-primary shadow-sm"><Upload className="h-5 w-5" /></span>
+                    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-raised text-brand shadow-sm"><Upload className="h-5 w-5" /></span>
                     <h2 className="mt-4 text-lg font-semibold">Upload a CSV or Excel contact list</h2>
                     <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-muted-foreground">We’ll securely store the file for your first campaign. Include a phone_number column and format phone numbers with the country code. You can also upload it later.</p>
                     <label className="mt-5 inline-flex cursor-pointer items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary-hover">
@@ -1319,7 +1319,7 @@ export default function ProductSetupOnboardingPage() {
                     </Field>
                   </section>
                   <div className="space-y-4">
-                    <div className="flex items-start gap-3 rounded-xl bg-raised p-4 text-sm leading-6 text-secondary-foreground"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><p>Only upload contacts you are authorized to contact. Uploading the file does not start calls; you will review and start a campaign separately.</p></div>
+                    <div className="flex items-start gap-3 rounded-xl bg-raised p-4 text-sm leading-6 text-secondary-foreground"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand" /><p>Only upload contacts you are authorized to contact. Uploading the file does not start calls; you will review and start a campaign separately.</p></div>
                     <div className="rounded-xl border border-border bg-card p-4 sm:p-5"><h3 className="font-semibold text-foreground">Facebook and Instagram lead ads</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">You can connect Meta lead forms from Integrations after setup. This wizard does not connect your Facebook account or start importing leads.</p></div>
                   </div>
                 </div>
@@ -1330,7 +1330,7 @@ export default function ProductSetupOnboardingPage() {
                   <div className="rounded-2xl border border-border p-5 sm:p-7">
                     <h2 className="text-lg font-semibold">Terms of Service</h2>
                     <p className="mt-3 text-sm leading-7 text-secondary-foreground">Before creating an agent or importing contacts, review the Fcoused Terms of Service. You are responsible for having the required permission to contact people in your lead list and for following applicable calling, messaging, privacy, and recording rules.</p>
-                    <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary underline">Read the Terms of Service<ChevronRight className="h-4 w-4" /></a>
+                    <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand underline">Read the Terms of Service<ChevronRight className="h-4 w-4" /></a>
                   </div>
                   <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 text-sm leading-6">
                     <input type="checkbox" checked={current.accepted_terms === true} onChange={(event) => updateAnswer("accepted_terms", event.target.checked)} className="mt-1 h-4 w-4 accent-primary" />

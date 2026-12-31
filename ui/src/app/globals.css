@@ -7,12 +7,13 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
-  --font-display: "Iowan Old Style", Baskerville, Georgia, serif;
+  --font-sans: var(--font-plex-sans), var(--font-plex-devanagari), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-display: var(--font-plex-sans), var(--font-plex-devanagari), system-ui, sans-serif;
   --color-raised: var(--raised);
   --color-gq-secondary-text: var(--gq-secondary-text);
   --color-gq-gold: var(--gq-gold);
+  --color-brand: var(--brand-text);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-highlight: var(--highlight);
@@ -49,39 +50,47 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 2px);
+  /* Capped on purpose (ui/DESIGN.md): older screens still say rounded-2xl or
+     rounded-3xl, and these keep them close to the rest instead of bubbly. */
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 4px);
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
   --color-cta-hover: var(--cta-hover);
 }
 
-:root,
-.dark {
-  color-scheme: dark;
-  --radius: 1rem;
-  --gq-sidebar: #090b11;
-  --gq-canvas: #10131b;
-  --gq-surface: #171b26;
-  --gq-raised: #1d2330;
-  --gq-line: #2b3241;
+/* Light theme (see ui/DESIGN.md). Gold stays the button colour; gold *text*
+   uses a darker bronze, because bright gold on white is only 2.2:1. */
+:root {
+  color-scheme: light;
+  --radius: 0.5rem;
+  --gq-sidebar: #f1f1ee;
+  --gq-canvas: #f7f7f5;
+  --gq-surface: #ffffff;
+  --gq-raised: #efefec;
+  --gq-line: #e4e4e0;
+  --gq-line-strong: #cfcfc9;
+  --gq-hover: #efefec;
   --gq-action: #d6a84f;
-  --gq-action-hover: #c2943f;
-  --gq-selected: #302719;
-  --gq-gold: #f0d28a;
-  --gq-success: #2dc8a6;
-  --gq-warning: #e4bd68;
-  --gq-error: #f87171;
-  --gq-highlight: #c9ef70;
-  --gq-text: #f3f5fa;
-  --gq-secondary-text: #b1b9c7;
-  --gq-muted-text: #858e9f;
+  --gq-action-hover: #c49641;
+  --gq-selected: #f6ecd6;
+  --gq-gold: #8a6212;
+  --gq-success: #167a55;
+  --gq-warning: #a54a06;
+  --gq-error: #c62f2f;
+  --gq-highlight: #4d7c0f;
+  --gq-text: #1a1a1d;
+  --gq-secondary-text: #45454c;
+  --gq-muted-text: #686870;
+  --gq-brand-text: #8a6212;
   --background: var(--gq-canvas);
   --sidebar: var(--gq-sidebar);
   --card: var(--gq-surface);
   --popover: var(--gq-surface);
   --raised: var(--gq-raised);
   --border: var(--gq-line);
-  --input: var(--gq-raised);
+  --input: var(--gq-line-strong);
   --foreground: var(--gq-text);
   --muted-foreground: var(--gq-muted-text);
   --card-foreground: var(--gq-text);
@@ -92,15 +101,85 @@
   --secondary: var(--gq-raised);
   --secondary-foreground: var(--gq-secondary-text);
   --muted: var(--gq-raised);
-  --accent: var(--gq-selected);
-  --accent-foreground: var(--gq-gold);
+  --accent: var(--gq-hover);
+  --accent-foreground: var(--gq-text);
+  --destructive: var(--gq-error);
+  --ring: #b8862d;
+  --chart-1: #c49641;
+  --chart-2: #1f9d6f;
+  --chart-3: #2f80c4;
+  --chart-4: #7c5ce0;
+  --chart-5: #d63c3c;
+  --sidebar-foreground: var(--gq-secondary-text);
+  --sidebar-primary: var(--gq-action);
+  --sidebar-primary-foreground: #17130b;
+  --sidebar-accent: var(--gq-selected);
+  --sidebar-accent-foreground: var(--gq-brand-text);
+  --sidebar-border: var(--gq-line);
+  --sidebar-ring: #b8862d;
+  --cta: var(--gq-action);
+  --cta-foreground: #17130b;
+  --cta-hover: var(--gq-action-hover);
+  --success: var(--gq-success);
+  --warning: var(--gq-warning);
+  --highlight: var(--gq-highlight);
+  --brand-text: var(--gq-brand-text);
+}
+
+.dark {
+  color-scheme: dark;
+  /* See ui/DESIGN.md. Warm graphite neutrals (not blue-navy) so the brand
+     gold reads as the one accent; small radius; text contrast >= 4.5:1. */
+  --radius: 0.5rem;
+  --gq-sidebar: #0e0e10;
+  --gq-canvas: #131315;
+  --gq-surface: #18181b;
+  --gq-raised: #212125;
+  --gq-line: #2c2c31;
+  --gq-line-strong: #3a3a41;
+  --gq-hover: #25252a;
+  --gq-action: #d6a84f;
+  --gq-action-hover: #c49641;
+  --gq-selected: #2a2419;
+  --gq-gold: #e9c77a;
+  --gq-success: #3fbf8f;
+  --gq-warning: #f0883e; /* orange: a different hue from the brand gold */
+  --gq-error: #ef6b6b;
+  --gq-highlight: #c9ef70;
+  --gq-text: #ededef;
+  --gq-secondary-text: #b4b4bb;
+  --gq-muted-text: #8f8f98;
+  /* Gold used as text (links, active labels). */
+  --gq-brand-text: #e0b35e;
+  --background: var(--gq-canvas);
+  --sidebar: var(--gq-sidebar);
+  --card: var(--gq-surface);
+  --popover: var(--gq-surface);
+  --raised: var(--gq-raised);
+  --border: var(--gq-line);
+  /* Form-field border: one step stronger than the hairline so inputs read. */
+  --input: var(--gq-line-strong);
+  --foreground: var(--gq-text);
+  --muted-foreground: var(--gq-muted-text);
+  --card-foreground: var(--gq-text);
+  --popover-foreground: var(--gq-text);
+  --primary: var(--gq-action);
+  --primary-hover: var(--gq-action-hover);
+  --primary-foreground: #17130b;
+  --secondary: var(--gq-raised);
+  --secondary-foreground: var(--gq-secondary-text);
+  --muted: var(--gq-raised);
+  /* Hover/selected for menus, ghost and outline buttons: neutral, not gold. */
+  --accent: var(--gq-hover);
+  --accent-foreground: var(--gq-text);
   --destructive: var(--gq-error);
   --ring: var(--gq-gold);
+  /* Charts: five hues that stay apart from each other and from the canvas. */
   --chart-1: var(--gq-action);
-  --chart-2: var(--gq-success);
-  --chart-3: var(--gq-gold);
-  --chart-4: var(--gq-highlight);
-  --chart-5: var(--gq-error);
+  --chart-2: #3fbf8f;
+  --chart-3: #5aa9e6;
+  --chart-4: #a78bfa;
+  --chart-5: #ef6b6b;
   --sidebar-foreground: var(--gq-secondary-text);
   --sidebar-primary: var(--gq-action);
   --sidebar-primary-foreground: #17130b;
@@ -114,6 +193,7 @@
   --success: var(--gq-success);
   --warning: var(--gq-warning);
   --highlight: var(--gq-highlight);
+  --brand-text: var(--gq-brand-text);
 }
 
 @layer base {
@@ -264,21 +344,10 @@
    layer than @layer components — un-layered author CSS beats both.
 --------------------------------------------------------------------------- */
 
-/* Floating-dock sidebar: detached rounded panel. Targets the shadcn sidebar's
-   inner panel; applied via .app-sidebar-dock on <Sidebar variant="floating">. */
+/* Sidebar: flush to the window edge with a hairline divider (no floating
+   dock, glow or drop shadow). */
 .app-sidebar-dock [data-slot="sidebar-inner"] {
-  border-radius: 1.25rem;
-  overflow: hidden;
-}
-/* Flat carbon-charcoal panel with a soft light glow along the LEFT edge:
-   a 1px highlight line plus an inner bloom fading rightwards. */
-.dark .app-sidebar-dock [data-slot="sidebar-inner"] {
-  border-color: var(--border);
   background-color: var(--sidebar);
-  box-shadow:
-    inset 1px 0 0 rgb(255 255 255 / 0.06),
-    inset 3px 0 6px -4px rgb(255 255 255 / 0.04),
-    0 24px 50px -14px rgb(0 0 0 / 0.85);
 }
 
 /* Card surface ("Crosshatch + Top-Lit Edge", user-approved 2026-06-11 after a

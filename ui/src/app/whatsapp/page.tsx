@@ -166,7 +166,7 @@ export default function WhatsAppInboxPage() {
     <PageLayout title="WhatsApp Inbox" description="Every WhatsApp chat with your leads. Turn on AI auto-reply and your agent answers questions using its prompt and knowledge base.">
       {!linked ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-border py-16 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary"><QrCode className="h-7 w-7" /></span>
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-brand"><QrCode className="h-7 w-7" /></span>
           <p className="mt-4 font-semibold">Link WhatsApp first</p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">Scan the QR code with WhatsApp on your phone to start receiving and answering chats here.</p>
           <Button asChild className="mt-4"><Link href="/campaigns/channels?channel=whatsapp&tab=connections">Open WhatsApp connection</Link></Button>
@@ -174,7 +174,7 @@ export default function WhatsAppInboxPage() {
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary"><Bot className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-brand"><Bot className="h-5 w-5" /></span>
             <div className="min-w-[200px] flex-1">
               <p className="font-semibold">AI auto-reply</p>
               <p className="text-sm text-muted-foreground">
@@ -239,7 +239,7 @@ export default function WhatsAppInboxPage() {
                     onClick={() => setSelected(item.contact_phone)}
                     className={cn("flex w-full items-start gap-3 border-b border-border px-4 py-3 text-left transition-colors hover:bg-raised/60", selected === item.contact_phone && "bg-raised")}
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised text-primary"><UserRound className="h-4 w-4" /></span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised text-brand"><UserRound className="h-4 w-4" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate font-medium">{item.contact_name || `+${item.contact_phone}`}</span>

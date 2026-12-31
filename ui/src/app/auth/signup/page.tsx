@@ -69,10 +69,9 @@ export default function SignupPage() {
 
   return (
     <AuthShell>
-      <div className="space-y-1.5 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gq-gold">Start growing</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Create your Fcoused account</h1>
-        <p className="text-sm text-muted-foreground">Set up your workspace and get started with agentic AI.</p>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Create your account</h1>
+        <p className="text-sm text-muted-foreground">Set up a Fcoused workspace for your business in a few minutes.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -127,9 +126,9 @@ export default function SignupPage() {
         </Button>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/auth/login" className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href="/auth/login" className="font-medium text-brand underline-offset-4 hover:underline">
           Sign in
         </Link>
       </p>

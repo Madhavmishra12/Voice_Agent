@@ -140,8 +140,8 @@ const TEMPLATES: { name: string; description: string; input: AutomationInput }[]
 
 const RUN_STYLE: Record<AutomationRun["status"], string> = {
     completed: "border-success/30 bg-success/10 text-success",
-    running: "border-primary/30 bg-primary/10 text-primary",
-    waiting: "border-primary/30 bg-primary/10 text-primary",
+    running: "border-primary/30 bg-primary/10 text-brand",
+    waiting: "border-primary/30 bg-primary/10 text-brand",
     stopped: "border-border bg-raised text-muted-foreground",
     failed: "border-destructive/40 bg-destructive/10 text-destructive",
 };
@@ -369,7 +369,7 @@ export default function AgenticAIPage() {
             </ListTable>
 
             <section className="space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Recent runs</h2>
+                <h2 className="text-xs font-medium text-muted-foreground">Recent runs</h2>
                 {runs.length === 0 ? (
                     <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">Runs appear here when an automation fires.</p>
                 ) : (
@@ -407,14 +407,14 @@ export default function AgenticAIPage() {
                         {TEMPLATES.map((template) => (
                             <button key={template.name} type="button" onClick={() => { setChoosing(false); setEditing({ id: null, input: fillAgents(structuredClone(template.input)) }); }}
                                 className="rounded-2xl border border-border bg-raised/50 p-4 text-left transition-colors hover:border-primary/50 hover:bg-raised">
-                                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-primary"><Workflow className="h-4 w-4" /></span>
+                                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-brand"><Workflow className="h-4 w-4" /></span>
                                 <p className="mt-3 font-semibold text-foreground">{template.name}</p>
                                 <p className="mt-1 text-sm leading-5 text-muted-foreground">{template.description}</p>
                             </button>
                         ))}
                         <button type="button" onClick={() => { setChoosing(false); setEditing({ id: null, input: blankInput() }); }}
                             className="flex items-center gap-3 rounded-2xl border border-dashed border-border p-4 text-left transition-colors hover:border-primary/50 hover:bg-raised sm:col-span-2">
-                            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-primary"><Plus className="h-4 w-4" /></span>
+                            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-brand"><Plus className="h-4 w-4" /></span>
                             <span><span className="block font-semibold text-foreground">Build from scratch</span><span className="text-sm text-muted-foreground">Pick a trigger and add your own steps.</span></span>
                         </button>
                     </div>
@@ -500,7 +500,7 @@ function AutomationBuilder({ input, onChange, agents, stages }: {
             </div>
 
             <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
-                <p className="flex items-center gap-2 text-sm font-semibold text-foreground"><Zap className="h-4 w-4 text-primary" />When</p>
+                <p className="flex items-center gap-2 text-sm font-semibold text-foreground"><Zap className="h-4 w-4 text-brand" />When</p>
                 <select aria-label="Trigger" className={SELECT} value={input.trigger} onChange={(e) => onChange({ ...input, trigger: e.target.value as TriggerId, conditions: {} })}>
                     {Object.entries(TRIGGERS).map(([id, t]) => <option key={id} value={id}>{t.label}</option>)}
                 </select>
@@ -555,7 +555,7 @@ function AutomationBuilder({ input, onChange, agents, stages }: {
                     return (
                         <div key={index} className="rounded-xl border border-border bg-raised/50 p-3">
                             <div className="flex items-center gap-2">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-primary"><Icon className="h-3.5 w-3.5" /></span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-brand"><Icon className="h-3.5 w-3.5" /></span>
                                 <p className="flex-1 text-sm font-semibold text-foreground">{index + 1}. {meta.label}</p>
                                 <Button variant="ghost" size="icon" aria-label="Move up" className="h-7 w-7 text-muted-foreground" disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp className="h-3.5 w-3.5" /></Button>
                                 <Button variant="ghost" size="icon" aria-label="Move down" className="h-7 w-7 text-muted-foreground" disabled={index === input.steps.length - 1} onClick={() => move(index, 1)}><ArrowDown className="h-3.5 w-3.5" /></Button>
@@ -599,14 +599,14 @@ function AutomationBuilder({ input, onChange, agents, stages }: {
             </div>
 
             <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Add a step</p>
+                <p className="text-xs font-medium text-muted-foreground">Add a step</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                     {(Object.keys(STEPS) as StepType[]).map((type) => {
                         const meta = STEPS[type];
                         const Icon = meta.icon;
                         return (
                             <button key={type} type="button" onClick={() => addStep(type)} className="flex items-start gap-2 rounded-xl border border-border bg-card p-2.5 text-left hover:border-primary/50 hover:bg-raised">
-                                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
                                 <span><span className="block text-sm font-medium text-foreground">{meta.label}</span><span className="block text-xs text-muted-foreground">{meta.hint}</span></span>
                             </button>
                         );

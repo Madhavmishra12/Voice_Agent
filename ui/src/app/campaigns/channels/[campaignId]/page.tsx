@@ -112,9 +112,9 @@ export default function ChannelCampaignDetailPage() {
       </div>
 
       {missing.length > 0 && campaign.status !== "completed" && (
-        <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+        <div className="mb-4 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
           <p className="font-medium">Connect {missing.map(channelTitle).join(", ")} before launching.</p>
-          <Link href="/campaigns/channels?tab=connections" className="mt-1 inline-block font-medium text-primary underline">Open connections</Link>
+          <Link href="/campaigns/channels?tab=connections" className="mt-1 inline-block font-medium text-brand underline">Open connections</Link>
         </div>
       )}
       {(error || campaign.last_error) && <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error ?? campaign.last_error}</p>}
@@ -153,7 +153,7 @@ export default function ChannelCampaignDetailPage() {
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-2.5 font-medium">Channel</th><th className="px-4 py-2.5 font-medium">To</th><th className="px-4 py-2.5 font-medium">Status</th><th className="px-4 py-2.5 font-medium">When</th></tr></thead>
+                <thead className="border-b border-border text-xs text-muted-foreground"><tr><th className="px-4 py-2.5 font-medium">Channel</th><th className="px-4 py-2.5 font-medium">To</th><th className="px-4 py-2.5 font-medium">Status</th><th className="px-4 py-2.5 font-medium">When</th></tr></thead>
                 <tbody className="divide-y divide-border">
                   {deliveries.map((delivery) => (
                     <tr key={delivery.id}>

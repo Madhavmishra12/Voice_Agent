@@ -155,7 +155,7 @@ function WidgetTextSection({
                 {groups.map((group, groupIndex) => (
                     <div key={group.heading ?? groupIndex} className="space-y-3">
                         {group.heading && (
-                            <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                            <div className="text-xs font-medium text-muted-foreground">
                                 {group.heading}
                             </div>
                         )}

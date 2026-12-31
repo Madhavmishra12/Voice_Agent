@@ -499,7 +499,7 @@ export default function ToolsPage() {
                                                     onClick={(e) =>
                                                         handleUnarchiveTool(tool.tool_uuid, e)
                                                     }
-                                                    className="text-primary hover:text-primary/90"
+                                                    className="text-brand hover:text-brand/90"
                                                     title="Restore tool"
                                                 >
                                                     <RotateCcw className="w-4 h-4" />

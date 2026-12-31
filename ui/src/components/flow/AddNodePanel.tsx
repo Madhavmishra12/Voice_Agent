@@ -49,7 +49,7 @@ function NodeSection({
     if (specs.length === 0) return null;
     return (
         <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-xs font-medium text-muted-foreground">
                 {title}
             </h3>
             <div className="space-y-2">
@@ -137,7 +137,7 @@ export default function AddNodePanel({ isOpen, onNodeSelect, onClose, nodes }: A
                             href="https://fcoused.com/voice-agent/introduction"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors"
+                            className="text-xs text-muted-foreground hover:text-brand flex items-center gap-1 transition-colors"
                         >
                             <ExternalLink className="w-3 h-3" />
                             View Nodes Documentation
