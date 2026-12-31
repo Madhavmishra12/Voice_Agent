@@ -68,6 +68,7 @@ from api.tasks.channel_campaigns import (
     sweep_channel_campaigns,
 )
 from api.tasks.knowledge_base_processing import process_knowledge_base_document
+from api.tasks.resume_processing import process_resume
 from api.tasks.run_integrations import run_integrations_post_workflow_run
 from api.tasks.text_chat_completion import finalize_completed_text_chat
 from api.tasks.text_chat_inactivity import (
@@ -93,6 +94,7 @@ class WorkerSettings:
         finalize_completed_text_chat,
         func(process_channel_campaign, timeout=600),
         func(run_automation, timeout=300),
+        func(process_resume, timeout=600),
     ]
     cron_jobs = [
         # Resume running multi-channel campaigns: a contact window opened, a new

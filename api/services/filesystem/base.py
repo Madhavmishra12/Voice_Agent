@@ -46,6 +46,13 @@ class BaseFileSystem(ABC):
         """
         return await self.acreate_file(file_path, _AsyncBytesReader(data))
 
+    async def adelete_file(self, file_path: str) -> bool:
+        """Delete a file. Returns True if it is gone (deleting a missing file counts).
+
+        Backends that cannot delete return False.
+        """
+        return False
+
     @abstractmethod
     async def aupload_file(self, local_path: str, destination_path: str) -> bool:
         """Upload a file from local path to destination.

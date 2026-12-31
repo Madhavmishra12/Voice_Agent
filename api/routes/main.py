@@ -20,6 +20,7 @@ from api.routes.knowledge_bases import router as knowledge_bases_router
 from api.routes.model_connections import router as model_connections_router
 from api.routes.node_types import router as node_types_router
 from api.routes.orders import router as orders_router
+from api.routes.recruitment import router as recruitment_router
 from api.routes.organization import router as organization_router
 from api.routes.organization_usage import router as organization_usage_router
 from api.routes.public_agent import router as public_agent_router
@@ -58,6 +59,7 @@ router.include_router(credentials_router)
 router.include_router(crm_router)
 router.include_router(business_router)
 router.include_router(orders_router)
+router.include_router(recruitment_router)
 router.include_router(dialer_router)
 router.include_router(automations_router)
 router.include_router(channel_campaigns_router)

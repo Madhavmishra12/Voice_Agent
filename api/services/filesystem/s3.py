@@ -178,6 +178,15 @@ class S3FileSystem(BaseFileSystem):
         except ClientError:
             return False
 
+    async def adelete_file(self, file_path: str) -> bool:
+        """Delete a file from S3."""
+        try:
+            async with self.session.client("s3", **self._client_kwargs()) as s3_client:
+                await s3_client.delete_object(Bucket=self.bucket_name, Key=file_path)
+            return True
+        except ClientError:
+            return False
+
     async def acopy_file(self, source_path: str, destination_path: str) -> bool:
         """Copy a file within S3 (server-side copy)."""
         try:
