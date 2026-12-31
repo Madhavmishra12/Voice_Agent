@@ -9,3 +9,4 @@ class FunctionNames:
     FINALIZE_COMPLETED_TEXT_CHAT = "finalize_completed_text_chat"
     PROCESS_CHANNEL_CAMPAIGN = "process_channel_campaign"
     RUN_AUTOMATION = "run_automation"
+    PROCESS_RESUME = "process_resume"

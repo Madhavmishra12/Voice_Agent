@@ -57,9 +57,10 @@ services:
       - app-network
 
   minio:
-    # Built from the community MinIO fork by github.com/dograh-hq/minio; upstream
-    # MinIO no longer publishes images.
-    image: ${REGISTRY:-dograhai}/minio:2026.09.22
+    # Built locally from the official MinIO source (deploy/minio/Dockerfile);
+    # upstream MinIO no longer publishes container images.
+    build: ./deploy/minio
+    image: fcoused-minio:RELEASE.2025-10-15T17-29-55Z
     container_name: minio
     command: server /data --console-address ":9001"
     environment:
