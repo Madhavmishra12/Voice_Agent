@@ -104,7 +104,7 @@ function ChannelCampaigns() {
         />
       ) : visibleCampaigns.length === 0 ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-border py-20 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary"><Megaphone className="h-7 w-7" /></span>
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-brand"><Megaphone className="h-7 w-7" /></span>
           <p className="mt-4 font-semibold">{channelLabel ? `No ${channelLabel} campaigns yet` : "No messaging campaigns yet"}</p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">Create a campaign to message your CRM leads and post to your social accounts.</p>
           <Button className="mt-5" onClick={() => setFormOpen(true)}><Plus className="mr-1 h-4 w-4" />New campaign</Button>
@@ -119,7 +119,7 @@ function ChannelCampaigns() {
               <Link key={campaign.id} href={`/campaigns/channels/${campaign.id}`} className="group rounded-2xl border border-border bg-card p-5 transition hover:border-primary/50">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold group-hover:text-primary">{campaign.name}</p>
+                    <p className="truncate font-semibold group-hover:text-brand">{campaign.name}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{objectiveTitle(campaign.objective)} · {campaign.audience === "crm_stage" ? `Stage: ${campaign.audience_stage}` : "All CRM leads"}{campaign.source === "onboarding" ? " · from setup" : ""}</p>
                   </div>
                   <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize", STATUS_STYLES[campaign.status])}>{campaign.status}</span>

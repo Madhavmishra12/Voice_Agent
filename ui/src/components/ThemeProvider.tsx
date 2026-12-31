@@ -2,7 +2,7 @@
 
 // Thin wrapper around next-themes so the root (server) layout can mount a theme
 // provider without pulling client-only code into the server module graph. Dark
-// is the locked default; the system preference is intentionally not consulted.
+// is the default; people can pick Light or "Same as device" in the account menu.
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import type { ComponentProps } from "react";

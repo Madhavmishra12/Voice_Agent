@@ -8,9 +8,9 @@ export function ChannelMark({ id, className }: { id: string; className?: string 
   const gradientId = `ig-gradient-${useId().replace(/:/g, "")}`;
   const size = className ?? "h-7 w-7";
   if (id === "whatsapp") return <WhatsAppMark className={size} />;
-  if (id === "voice_call") return <Phone className={cn(className ?? "h-5 w-5", "text-primary")} aria-hidden="true" />;
-  if (id === "bulk_email") return <Mail className={cn(className ?? "h-5 w-5", "text-primary")} aria-hidden="true" />;
-  if (id === "bulk_sms") return <Smartphone className={cn(className ?? "h-5 w-5", "text-primary")} aria-hidden="true" />;
+  if (id === "voice_call") return <Phone className={cn(className ?? "h-5 w-5", "text-brand")} aria-hidden="true" />;
+  if (id === "bulk_email") return <Mail className={cn(className ?? "h-5 w-5", "text-brand")} aria-hidden="true" />;
+  if (id === "bulk_sms") return <Smartphone className={cn(className ?? "h-5 w-5", "text-brand")} aria-hidden="true" />;
   if (id === "facebook") {
     return (
       <svg viewBox="0 0 24 24" className={size} aria-hidden="true">

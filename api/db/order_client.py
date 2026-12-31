@@ -46,6 +46,24 @@ class OrderClient(BaseDBClient):
             result = await session.execute(query)
             return list(result.scalars().all())
 
+    async def list_order_totals(
+        self, organization_id: int, *, created_from: datetime, created_to: datetime
+    ) -> list[dict[str, Any]]:
+        """Light rows (created_at, total, currency, status) for dashboard sums."""
+        query = select(
+            OrderModel.created_at,
+            OrderModel.total,
+            OrderModel.currency,
+            OrderModel.status,
+        ).where(
+            OrderModel.organization_id == organization_id,
+            OrderModel.created_at >= created_from,
+            OrderModel.created_at < created_to,
+        )
+        async with self.async_session() as session:
+            result = await session.execute(query)
+            return [dict(row._mapping) for row in result]
+
     async def get_order(self, order_id: int, organization_id: int) -> OrderModel | None:
         async with self.async_session() as session:
             result = await session.execute(

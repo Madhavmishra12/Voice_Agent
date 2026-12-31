@@ -1,35 +1,19 @@
 "use client";
 
-import {
-    ArrowUpRight,
-    BarChart3,
-    Bot,
-    CalendarDays,
-    CheckCircle2,
-    Circle,
-    Clock,
-    MessageCircle,
-    PartyPopper,
-    PhoneCall,
-    PhoneIncoming,
-    PhoneMissed,
-    PhoneOff,
-    Plus,
-    RefreshCw,
-    Timer,
-    TrendingUp,
-    Users,
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle, Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 
 import { client } from '@/client/client.gen';
-import { CallsTrendChart, type DailyPoint } from '@/components/dashboard/CallsTrendChart';
+import { ActivityChart, type ActivityMetric, type DailyPoint } from '@/components/dashboard/ActivityChart';
+import { change, KpiCard } from '@/components/dashboard/KpiCard';
+import { TodayPanel } from '@/components/dashboard/TodayPanel';
 import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { detailFromError } from '@/lib/apiError';
 import { useAuth } from '@/lib/auth';
+import { formatMoney } from '@/lib/businessApi';
 import { formatDateTime, getLocalTimezone } from '@/lib/dateTime';
 import { greetingName } from '@/lib/greeting';
 import { cn } from '@/lib/utils';
@@ -70,10 +54,20 @@ interface RecentCall {
     duration_seconds: number | null;
 }
 
+interface Business {
+    orders: number;
+    revenue: number;
+    average_order_value: number | null;
+    currency: string;
+    new_leads: number;
+}
+
 interface Dashboard {
     days: number;
     metrics: Metrics;
     previous_metrics: Metrics;
+    business: Business;
+    previous_business: Business;
     daily: DailyPoint[];
     agents: AgentRow[];
     outcomes: { label: string; count: number }[];
@@ -96,20 +90,18 @@ interface Dashboard {
 
 const RANGES = [7, 30, 90] as const;
 
-const QUICK_ACTIONS = [
-    { title: 'Lead Management', description: 'Track leads, pipeline & follow-ups', href: '/crm', icon: Users },
-    { title: 'WhatsApp Agent', description: 'Broadcasts and messaging campaigns', href: '/campaigns/channels?channel=whatsapp', icon: MessageCircle },
-    { title: 'AI Voice Agent', description: 'Automated outbound & inbound calls', href: '/workflow', icon: Bot },
-    { title: 'Analytics', description: 'Calls, outcomes & feedback insights', href: '/reports', icon: BarChart3 },
-    { title: 'Call history', description: 'Recordings, transcripts & outcomes', href: '/usage', icon: PhoneCall },
-    { title: 'Calendar', description: 'Follow-ups, callbacks & due dates', href: '/calendar', icon: CalendarDays },
+const CHART_METRICS: { id: ActivityMetric; label: string }[] = [
+    { id: 'revenue', label: 'Sales' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'calls', label: 'Calls' },
+    { id: 'leads', label: 'Leads' },
 ];
 
-const OUTCOME_STYLE: Record<RecentCall['outcome'], { label: string; className: string; icon: typeof CheckCircle2 }> = {
-    connected: { label: 'Connected', className: 'border-success/30 bg-success/10 text-success', icon: CheckCircle2 },
-    missed: { label: 'Missed', className: 'border-warning/40 bg-warning/10 text-warning', icon: PhoneMissed },
-    failed: { label: 'Failed', className: 'border-destructive/40 bg-destructive/10 text-destructive', icon: PhoneOff },
-    not_connected: { label: 'Not connected', className: 'border-border bg-raised text-muted-foreground', icon: Circle },
+const OUTCOME_STYLE: Record<RecentCall['outcome'], { label: string; dot: string }> = {
+    connected: { label: 'Connected', dot: 'bg-success' },
+    missed: { label: 'Missed', dot: 'bg-warning' },
+    failed: { label: 'Failed', dot: 'bg-destructive' },
+    not_connected: { label: 'Not connected', dot: 'bg-muted-foreground/60' },
 };
 
 function formatDuration(seconds: number | null | undefined) {
@@ -127,68 +119,36 @@ function percent(value: number | null | undefined) {
     return value === null || value === undefined ? '—' : `${value}%`;
 }
 
-function delta(current: number | null, previous: number | null, invert = false) {
-    if (current === null || previous === null || previous === 0) return null;
-    const change = ((current - previous) / previous) * 100;
-    if (!Number.isFinite(change) || Math.abs(change) < 0.5) return null;
-    const good = invert ? change < 0 : change > 0;
-    return { text: `${change > 0 ? '+' : ''}${Math.round(change)}%`, good };
+function greeting() {
+    const hour = new Date().getHours();
+    return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 }
 
-function SectionLabel({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) {
-    return (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-                <span className="h-4 w-1 rounded-full bg-primary" />
-                <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">{title}</h2>
-                {hint && <span className="text-sm text-secondary-foreground">{hint}</span>}
-            </div>
-            {children}
-        </div>
-    );
-}
-
-function MetricTile({ label, value, icon: Icon, sub, change }: {
-    label: string;
-    value: string;
-    icon: typeof PhoneCall;
-    sub?: string;
-    change?: { text: string; good: boolean } | null;
+function Section({ title, hint, action, children, className }: {
+    title: string;
+    hint?: string;
+    action?: ReactNode;
+    children: ReactNode;
+    className?: string;
 }) {
     return (
-        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-            <div className="flex items-start justify-between gap-3">
-                <span className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-raised text-primary">
-                    <Icon className="h-4 w-4" />
-                </span>
+        <section className={cn('space-y-3', className)}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-base font-semibold text-foreground">
+                    {title}
+                    {hint && <span className="ml-2 text-sm font-normal text-muted-foreground">{hint}</span>}
+                </h2>
+                {action}
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold tracking-tight text-foreground">{value}</span>
-                {change && (
-                    <span className={cn('text-xs font-medium', change.good ? 'text-success' : 'text-destructive')}>
-                        {change.text}
-                    </span>
-                )}
-            </div>
-            {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
-        </div>
+            {children}
+        </section>
     );
 }
 
-function SetupItem({ done, label, href, detail }: { done: boolean; label: string; href: string; detail: string }) {
+function ViewAll({ href, children }: { href: string; children: ReactNode }) {
     return (
-        <Link
-            href={href}
-            className="flex items-start gap-3 rounded-xl border border-border bg-raised/50 p-3 transition-colors hover:bg-accent"
-        >
-            {done
-                ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
-                : <Circle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}
-            <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">{label}</p>
-                <p className="text-xs text-muted-foreground">{detail}</p>
-            </div>
+        <Link href={href} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            {children}<ArrowRight className="h-3.5 w-3.5" />
         </Link>
     );
 }
@@ -201,6 +161,8 @@ export default function OverviewPage() {
     const [loading, setLoading] = useState(true);
     const timezone = getLocalTimezone();
     const [welcome, setWelcome] = useState<{ agentId: number | null; campaign: boolean } | null>(null);
+    const [setupHidden, setSetupHidden] = useState(true);
+    useEffect(() => { setSetupHidden(localStorage.getItem('fcoused-hide-setup') === '1'); }, []);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -251,6 +213,13 @@ export default function OverviewPage() {
     });
     const m = data?.metrics;
     const p = data?.previous_metrics;
+    const b = data?.business;
+    const pb = data?.previous_business;
+    const [metric, setMetric] = useState<ActivityMetric>('revenue');
+    const money = (value: number) => formatMoney(value, b?.currency ?? 'INR').replace(/\.00$/, '');
+    const periodLabel = `${days} days`;
+    const chartEmpty = !data || data.daily.every((d) =>
+        metric === 'calls' ? d.calls === 0 : metric === 'revenue' ? d.revenue === 0 : metric === 'orders' ? d.orders === 0 : d.leads === 0);
     const setup = data?.setup;
     const setupSteps = setup ? [
         { done: setup.model_configured, label: 'Connect an AI model', href: '/model-configurations', detail: 'LLM or realtime voice provider key' },
@@ -261,324 +230,261 @@ export default function OverviewPage() {
     const setupDone = setupSteps.filter((step) => step.done).length;
     const maxOutcome = Math.max(1, ...(data?.outcomes.map((o) => o.count) ?? [1]));
 
+    const hideSetup = () => {
+        localStorage.setItem('fcoused-hide-setup', '1');
+        setSetupHidden(true);
+    };
+    const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
     return (
         <PageShell>
-            <div className="space-y-8">
+            <div className="space-y-6">
                 {welcome && (
-                    <section className="space-y-4 rounded-2xl border border-success/25 bg-success/5 p-5 sm:p-6">
+                    <section className="rounded-md border border-success/30 bg-success/5 p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="flex items-start gap-3">
-                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success"><PartyPopper className="h-5 w-5" /></span>
-                                <div>
-                                    <h2 className="text-lg font-semibold text-foreground">Your workspace is live</h2>
-                                    <p className="text-sm leading-6 text-muted-foreground">Setup is complete and your first AI agent is ready. Here is what to do next.</p>
-                                </div>
+                            <div>
+                                <h2 className="text-base font-semibold text-foreground">Your workspace is live</h2>
+                                <p className="mt-0.5 text-sm text-muted-foreground">Setup is complete and your first AI agent is ready. Here is what to do next.</p>
                             </div>
-                            <Button variant="ghost" size="sm" className="text-muted-foreground hover:bg-accent" onClick={() => { setWelcome(null); window.history.replaceState(null, '', '/overview'); }}>Dismiss</Button>
+                            <Button variant="ghost" size="sm" onClick={() => { setWelcome(null); window.history.replaceState(null, '', '/overview'); }}>Dismiss</Button>
                         </div>
-                        <div className="grid gap-3 md:grid-cols-3">
+                        <ol className="mt-4 grid gap-x-6 gap-y-3 md:grid-cols-3">
                             {[
-                                welcome.agentId && { step: '1', title: 'Test your agent', text: 'Talk to it in the browser before any real calls.', href: `/workflow/${welcome.agentId}?onboarding=web_call`, cta: 'Start a test call' },
+                                welcome.agentId && { title: 'Test your agent', text: 'Talk to it in the browser before any real calls.', href: `/workflow/${welcome.agentId}?onboarding=web_call`, cta: 'Start a test call' },
                                 welcome.campaign
-                                    ? { step: '2', title: 'Launch your campaign', text: 'Your uploaded leads are ready to call.', href: '/campaigns/new?onboarding=1', cta: 'Review campaign' }
-                                    : { step: '2', title: 'Call a lead now', text: 'Use the Dialer to call one number with your agent.', href: '/dialer', cta: 'Open Dialer' },
-                                { step: '3', title: 'Review your calls', text: 'Listen to recordings and read transcripts of every call.', href: '/usage', cta: 'Open call history' },
+                                    ? { title: 'Launch your campaign', text: 'Your uploaded leads are ready to call.', href: '/campaigns/new?onboarding=1', cta: 'Review campaign' }
+                                    : { title: 'Call a lead now', text: 'Use the Dialer to call one number with your agent.', href: '/dialer', cta: 'Open Dialer' },
+                                { title: 'Review your calls', text: 'Listen to recordings and read transcripts of every call.', href: '/usage', cta: 'Open call history' },
                             ].filter(Boolean).map((item, index) => {
-                                const next = { ...(item as { step: string; title: string; text: string; href: string; cta: string }), step: String(index + 1) };
+                                const next = item as { title: string; text: string; href: string; cta: string };
                                 return (
-                                    <Link key={next.step} href={next.href} className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-raised">
-                                        <span className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Step {next.step}</span>
-                                        <p className="mt-1 font-semibold text-foreground">{next.title}</p>
+                                    <li key={next.title} className="border-l border-success/30 pl-4">
+                                        <p className="text-sm font-medium text-foreground">{index + 1}. {next.title}</p>
                                         <p className="text-sm text-muted-foreground">{next.text}</p>
-                                        <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">{next.cta}<ArrowUpRight className="h-3.5 w-3.5" /></span>
-                                    </Link>
+                                        <Link href={next.href} className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">{next.cta}<ArrowRight className="h-3.5 w-3.5" /></Link>
+                                    </li>
                                 );
                             })}
-                        </div>
+                        </ol>
                     </section>
                 )}
 
-                {/* Hero */}
-                <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
-                    <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
-                    <div className="relative flex flex-wrap items-end justify-between gap-6">
-                        <div className="max-w-2xl space-y-4">
-                            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-raised px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-primary">
-                                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                                Welcome back
-                            </span>
-                            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                                {firstName ? <>Hey, <span className="text-primary">{firstName}</span></> : <>Hey <span className="text-primary">there</span></>}
-                            </h1>
-                            <p className="text-sm leading-6 text-muted-foreground sm:text-base">
-                                Smarter outreach, better outcomes: leads, AI calling, campaigns and follow-ups in one place. Here is how your agents performed in the last {days} days.
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                                {setup && [
-                                    { ok: setup.model_configured, text: 'AI model' },
-                                    { ok: setup.telephony_configured, text: 'Telephony' },
-                                    { ok: setup.active_agents > 0, text: `${setup.active_agents} agent${setup.active_agents === 1 ? '' : 's'} live` },
-                                    { ok: setup.campaigns_running > 0, text: `${setup.campaigns_running} campaign${setup.campaigns_running === 1 ? '' : 's'} running` },
-                                ].map((chip) => (
-                                    <span key={chip.text} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-raised px-3 py-1 text-xs font-medium text-foreground">
-                                        {chip.ok
-                                            ? <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                                            : <Circle className="h-3.5 w-3.5 text-muted-foreground" />}
-                                        {chip.text}
-                                    </span>
-                                ))}
-                            </div>
-                        </div>
-                        <div className="flex gap-2">
-                            <Button asChild>
-                                <Link href="/workflow/create"><Plus className="mr-2 h-4 w-4" />New agent</Link>
-                            </Button>
-                            <Button asChild variant="outline" className="border-border text-secondary-foreground hover:bg-accent hover:text-accent-foreground">
-                                <Link href="/campaigns">Start campaign</Link>
-                            </Button>
-                        </div>
+                <header className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p className="text-sm text-muted-foreground">{today}</p>
+                        <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground">
+                            {greeting()}{firstName ? `, ${firstName}` : ''}
+                        </h1>
                     </div>
-                </section>
-
-                {/* Quick actions */}
-                <section className="space-y-4">
-                    <SectionLabel title="Quick actions" hint="What would you like to do today?" />
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {QUICK_ACTIONS.map(({ title, description, href, icon: Icon }) => (
-                            <Link
-                                key={href}
-                                href={href}
-                                className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-raised"
-                            >
-                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
-                                    <Icon className="h-5 w-5" />
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="font-semibold text-foreground">{title}</p>
-                                    <p className="truncate text-sm text-muted-foreground">{description}</p>
-                                </div>
-                                <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
-                            </Link>
-                        ))}
-                    </div>
-                </section>
-
-                {/* Metrics */}
-                <section className="space-y-4">
-                    <SectionLabel title="Important metrics" hint={`Last ${days} days · all agents`}>
-                        <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+                    <div className="flex items-center gap-2">
+                        <div role="group" aria-label="Period" className="flex items-center rounded-md border border-border p-0.5">
                             {RANGES.map((range) => (
-                                <button
-                                    key={range}
-                                    type="button"
-                                    onClick={() => setDays(range)}
-                                    className={cn(
-                                        'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
-                                        days === range ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                                    )}
-                                >
-                                    {range}d
+                                <button key={range} type="button" aria-pressed={days === range} onClick={() => setDays(range)}
+                                    className={cn('rounded-[5px] px-2.5 py-1 text-xs font-medium tabular-nums transition-colors',
+                                        days === range ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                                    {range} days
                                 </button>
                             ))}
-                            <button
-                                type="button"
-                                aria-label="Refresh"
-                                onClick={() => void load(days)}
-                                className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                            >
-                                <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-                            </button>
                         </div>
-                    </SectionLabel>
+                        <Button variant="ghost" size="icon" aria-label="Refresh" onClick={() => void load(days)}>
+                            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+                        </Button>
+                        <Button asChild><Link href="/workflow/create"><Plus className="h-4 w-4" />New agent</Link></Button>
+                    </div>
+                </header>
 
-                    {error && (
-                        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-foreground">{error}</div>
-                    )}
+                {setup && !setupHidden && setupDone < setupSteps.length && (
+                    <section className="rounded-md border border-border bg-card px-5 py-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <h2 className="text-sm font-medium text-foreground">Finish setting up <span className="ml-1 font-normal text-muted-foreground">{setupDone} of {setupSteps.length} done</span></h2>
+                            <button type="button" onClick={hideSetup} className="text-xs text-muted-foreground hover:text-foreground">Hide</button>
+                        </div>
+                        <ul className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+                            {setupSteps.map((step) => (
+                                <li key={step.label}>
+                                    <Link href={step.href} className="group flex items-start gap-2 text-sm">
+                                        {step.done
+                                            ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                                            : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
+                                        <span>
+                                            <span className={cn('font-medium', step.done ? 'text-muted-foreground line-through decoration-border' : 'text-foreground group-hover:underline')}>{step.label}</span>
+                                            <span className="block text-xs text-muted-foreground">{step.detail}</span>
+                                        </span>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
-                    {loading && !data ? (
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
-                        </div>
-                    ) : m && p && (
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            <MetricTile label="Calls made" value={String(m.total_calls)} icon={PhoneCall}
-                                sub={`${m.outbound_calls} outbound · ${m.inbound_calls} inbound · ${m.web_calls} web`}
-                                change={delta(m.total_calls, p.total_calls)} />
-                            <MetricTile label="Connect rate" value={percent(m.connect_rate)} icon={TrendingUp}
-                                sub={`${m.connected_calls} connected calls`}
-                                change={delta(m.connect_rate, p.connect_rate)} />
-                            <MetricTile label="Talk time" value={formatDuration(m.total_talk_time_seconds)} icon={Clock}
-                                sub="Across connected calls"
-                                change={delta(m.total_talk_time_seconds, p.total_talk_time_seconds)} />
-                            <MetricTile label="Avg. call length" value={m.average_duration_seconds ? formatDuration(m.average_duration_seconds) : '—'} icon={Timer}
-                                sub="Per connected call" />
-                            <MetricTile label="Missed calls" value={String(m.missed_calls)} icon={PhoneMissed}
-                                sub="No answer, busy or rejected"
-                                change={delta(m.missed_calls, p.missed_calls, true)} />
-                            <MetricTile label="Failed calls" value={String(m.failed_calls)} icon={PhoneOff}
-                                sub="Errors during the call"
-                                change={delta(m.failed_calls, p.failed_calls, true)} />
-                            <MetricTile label="Leads" value={String(setup?.crm_contacts ?? 0)} icon={Users}
-                                sub={`${setup?.open_tasks ?? 0} open follow-up${setup?.open_tasks === 1 ? '' : 's'}`} />
-                            <MetricTile label="Active agents" value={String(setup?.active_agents ?? 0)} icon={Bot}
-                                sub="Voice agents ready to call" />
-                        </div>
+                {error && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-foreground">{error}</div>}
+
+                {/* 1. Headline numbers: four equal cards, each against the previous period. */}
+                <section aria-label="Headline numbers" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                    {!data || !b || !pb || !m || !p ? (
+                        [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[148px] rounded-md" />)
+                    ) : (
+                        <>
+                            <KpiCard label="Sales" value={money(b.revenue)} href="/orders" periodLabel={periodLabel}
+                                delta={change(b.revenue, pb.revenue)}
+                                sub={b.average_order_value ? `${money(b.average_order_value)} per order` : undefined}
+                                trend={data.daily.map((d) => d.revenue)} />
+                            <KpiCard label="Orders" value={String(b.orders)} href="/orders" periodLabel={periodLabel}
+                                delta={change(b.orders, pb.orders)}
+                                trend={data.daily.map((d) => d.orders)} />
+                            <KpiCard label="Calls answered" value={`${m.connected_calls} of ${m.total_calls}`} href="/usage" periodLabel={periodLabel}
+                                delta={change(m.connected_calls, p.connected_calls)}
+                                sub={m.connect_rate !== null ? `${m.connect_rate}%` : undefined}
+                                trend={data.daily.map((d) => d.calls)} />
+                            <KpiCard label="New leads" value={String(b.new_leads)} href="/crm" periodLabel={periodLabel}
+                                delta={change(b.new_leads, pb.new_leads)}
+                                sub={`${setup?.crm_contacts ?? 0} in total`}
+                                trend={data.daily.map((d) => d.leads)} />
+                        </>
                     )}
                 </section>
 
-                {data && (
-                    <>
-                        {/* Trend + outcomes */}
-                        <section className="grid gap-4 lg:grid-cols-3">
-                            <div className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:col-span-2">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <h3 className="text-lg font-semibold text-foreground">Calls per day</h3>
-                                        <p className="text-sm text-muted-foreground">All agents, {timezone}</p>
-                                    </div>
-                                    <PhoneIncoming className="h-5 w-5 text-primary" />
-                                </div>
-                                {data.metrics.total_calls > 0
-                                    ? <CallsTrendChart data={data.daily} />
-                                    : <div className="flex h-64 items-center justify-center rounded-xl bg-raised/50 text-sm text-muted-foreground">No calls in this period yet.</div>}
-                            </div>
+                {/* 2. What needs a person today. */}
+                <TodayPanel failedCalls={m ? m.failed_calls + m.missed_calls : null} days={days} />
 
-                            <div className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-                                <div>
-                                    <h3 className="text-lg font-semibold text-foreground">Call outcomes</h3>
-                                    <p className="text-sm text-muted-foreground">How calls ended</p>
+                {data && m && (
+                    <>
+                        {/* 3. Trend (8 of 12 columns) beside call quality; both panels share one height. */}
+                        <div className="grid gap-6 lg:grid-cols-3">
+                            <Section title="Activity" hint={`per day, last ${days} days`} className="lg:col-span-2"
+                                action={
+                                    <div role="group" aria-label="Chart" className="flex items-center rounded-md border border-border p-0.5">
+                                        {CHART_METRICS.map((item) => (
+                                            <button key={item.id} type="button" aria-pressed={metric === item.id} onClick={() => setMetric(item.id)}
+                                                className={cn('rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors',
+                                                    metric === item.id ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                                                {item.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                }>
+                                <div className="h-[372px] rounded-md border border-border bg-card p-4">
+                                    {chartEmpty
+                                        ? <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Nothing in this period yet.</div>
+                                        : <ActivityChart data={data.daily} metric={metric} money={money} />}
                                 </div>
-                                {data.outcomes.length === 0
-                                    ? <p className="text-sm text-muted-foreground">No calls yet.</p>
-                                    : (
-                                        <ul className="space-y-3">
-                                            {data.outcomes.map((o) => (
-                                                <li key={o.label} className="space-y-1.5">
-                                                    <div className="flex justify-between text-sm">
-                                                        <span className="text-secondary-foreground">{o.label.replace(/[_-]/g, ' ')}</span>
-                                                        <span className="font-medium text-foreground">{o.count}</span>
-                                                    </div>
-                                                    <div className="h-2 rounded-full bg-raised">
-                                                        <div className="h-2 rounded-full bg-primary" style={{ width: `${(o.count / maxOutcome) * 100}%` }} />
-                                                    </div>
-                                                </li>
-                                            ))}
+                            </Section>
+
+                            <Section title="Call quality" action={<ViewAll href="/reports">Reports</ViewAll>}>
+                                <div className="flex h-[372px] flex-col rounded-md border border-border bg-card">
+                                    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-t-md border-b border-border bg-border">
+                                        {[
+                                            ['Connect rate', percent(m.connect_rate)],
+                                            ['Talk time', formatDuration(m.total_talk_time_seconds)],
+                                            ['Avg. call', m.average_duration_seconds ? formatDuration(m.average_duration_seconds) : '—'],
+                                            ['Missed or failed', String(m.missed_calls + m.failed_calls)],
+                                        ].map(([label, value]) => (
+                                            <div key={label} className="bg-card px-4 py-3">
+                                                <dt className="text-xs text-muted-foreground">{label}</dt>
+                                                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{value}</dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+                                        <p className="mb-2 text-xs text-muted-foreground">How calls ended</p>
+                                        {data.outcomes.length === 0
+                                            ? <p className="text-sm text-muted-foreground">No calls yet.</p>
+                                            : (
+                                                <ul className="space-y-2">
+                                                    {data.outcomes.slice(0, 5).map((o) => (
+                                                        <li key={o.label} className="space-y-1">
+                                                            <div className="flex justify-between gap-3 text-sm">
+                                                                <span className="truncate capitalize text-secondary-foreground">{o.label.replace(/[_-]/g, ' ').toLowerCase()}</span>
+                                                                <span className="font-medium tabular-nums text-foreground">{o.count}</span>
+                                                            </div>
+                                                            <div className="h-1.5 rounded-sm bg-raised">
+                                                                <div className="h-1.5 rounded-sm bg-chart-1" style={{ width: `${(o.count / maxOutcome) * 100}%` }} />
+                                                            </div>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                    </div>
+                                    <p className="border-t border-border px-4 py-2 text-xs tabular-nums text-muted-foreground">
+                                        {m.inbound_calls} inbound · {m.outbound_calls} outbound · {m.web_calls} web
+                                    </p>
+                                </div>
+                            </Section>
+                        </div>
+
+                        {/* 4. Latest calls beside the agents and the rest of the workspace; equal heights. */}
+                        <div className="grid gap-6 lg:grid-cols-3">
+                            <Section title="Recent calls" action={<ViewAll href="/usage">All calls</ViewAll>} className="lg:col-span-2">
+                                <div className="h-[372px] overflow-y-auto rounded-md border border-border bg-card">
+                                    {data.recent_calls.length === 0 ? (
+                                        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">No calls in this period yet.</div>
+                                    ) : (
+                                        <ul className="divide-y divide-border/70">
+                                            {data.recent_calls.map((call) => {
+                                                const style = OUTCOME_STYLE[call.outcome];
+                                                return (
+                                                    <li key={call.run_id}>
+                                                        <Link href={`/workflow/${call.workflow_id}/run/${call.run_id}`} className="flex h-[46px] items-center gap-4 px-4 transition-colors hover:bg-raised/60">
+                                                            <div className="min-w-0 flex-1">
+                                                                <p className="truncate text-sm font-medium text-foreground">{call.agent_name} <span className="font-mono text-xs font-normal text-muted-foreground">#{call.run_id}</span></p>
+                                                                <p className="truncate text-xs text-muted-foreground">{formatDateTime(call.created_at, timezone)} · {call.direction}{call.disposition ? ` · ${call.disposition.replace(/[_-]/g, ' ').toLowerCase()}` : ''}</p>
+                                                            </div>
+                                                            <span className="hidden w-16 text-right text-sm tabular-nums text-secondary-foreground sm:block">{call.duration_seconds ? formatDuration(call.duration_seconds) : '—'}</span>
+                                                            <span className="flex w-28 items-center gap-2 text-sm text-secondary-foreground">
+                                                                <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', style.dot)} />{style.label}
+                                                            </span>
+                                                        </Link>
+                                                    </li>
+                                                );
+                                            })}
                                         </ul>
                                     )}
-                            </div>
-                        </section>
+                                </div>
+                            </Section>
 
-                        {/* Agents */}
-                        <section className="space-y-4">
-                            <SectionLabel title="Your voice agents" hint="Performance per workflow">
-                                <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:bg-accent hover:text-accent-foreground">
-                                    <Link href="/workflow">View all<ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
-                                </Button>
-                            </SectionLabel>
-                            {data.agents.length === 0 ? (
-                                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-6">
-                                    <p className="text-sm text-muted-foreground">You have no active voice agents yet.</p>
-                                    <Button asChild><Link href="/workflow/create"><Plus className="mr-2 h-4 w-4" />Create your first agent</Link></Button>
-                                </div>
-                            ) : (
-                                <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-                                    <table className="w-full min-w-[640px] text-sm">
-                                        <thead>
-                                            <tr className="border-b border-border text-left text-xs uppercase tracking-[0.12em] text-muted-foreground">
-                                                <th className="px-5 py-3 font-semibold">Agent</th>
-                                                <th className="px-5 py-3 text-right font-semibold">Calls</th>
-                                                <th className="px-5 py-3 font-semibold">Connect rate</th>
-                                                <th className="px-5 py-3 text-right font-semibold">Talk time</th>
-                                                <th className="px-5 py-3 font-semibold">Last call</th>
-                                                <th className="px-5 py-3" />
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {data.agents.map((agent) => (
-                                                <tr key={agent.workflow_id} className="border-b border-border/60 last:border-0 hover:bg-raised/50">
-                                                    <td className="px-5 py-3">
-                                                        <div className="flex items-center gap-3">
-                                                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-primary"><Bot className="h-4 w-4" /></span>
-                                                            <span className="font-medium text-foreground">{agent.name}</span>
+                            <Section title="Your workspace" action={<ViewAll href="/workflow">All agents</ViewAll>}>
+                                <div className="flex h-[372px] flex-col rounded-md border border-border bg-card">
+                                    <div className="min-h-0 flex-1 overflow-y-auto">
+                                        {data.agents.length === 0 ? (
+                                            <div className="space-y-3 p-4">
+                                                <p className="text-sm text-muted-foreground">You have no active voice agents yet.</p>
+                                                <Button asChild size="sm"><Link href="/workflow/create"><Plus className="h-4 w-4" />Create your first agent</Link></Button>
+                                            </div>
+                                        ) : (
+                                            <ul className="divide-y divide-border/70">
+                                                {data.agents.map((agent) => (
+                                                    <li key={agent.workflow_id} className="px-4 py-3">
+                                                        <div className="flex items-baseline justify-between gap-3">
+                                                            <Link href={`/workflow/${agent.workflow_id}`} className="truncate text-sm font-medium text-foreground hover:underline">{agent.name}</Link>
+                                                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{agent.calls} calls</span>
                                                         </div>
-                                                    </td>
-                                                    <td className="px-5 py-3 text-right font-medium text-foreground">{agent.calls}</td>
-                                                    <td className="px-5 py-3">
-                                                        <div className="flex items-center gap-2">
-                                                            <div className="h-1.5 w-20 rounded-full bg-raised">
-                                                                <div className="h-1.5 rounded-full bg-success" style={{ width: `${agent.connect_rate ?? 0}%` }} />
-                                                            </div>
-                                                            <span className="text-secondary-foreground">{percent(agent.connect_rate)}</span>
+                                                        <div className="mt-2 h-1.5 rounded-sm bg-raised" title={`${percent(agent.connect_rate)} connected`}>
+                                                            <div className="h-1.5 rounded-sm bg-success" style={{ width: `${agent.connect_rate ?? 0}%` }} />
                                                         </div>
-                                                    </td>
-                                                    <td className="px-5 py-3 text-right text-secondary-foreground">{formatDuration(agent.talk_time_seconds)}</td>
-                                                    <td className="px-5 py-3 text-muted-foreground">{agent.last_call_at ? formatDateTime(agent.last_call_at, timezone) : 'No calls'}</td>
-                                                    <td className="px-5 py-3 text-right">
-                                                        <div className="flex justify-end gap-1">
-                                                            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:bg-accent hover:text-accent-foreground">
-                                                                <Link href={`/workflow/${agent.workflow_id}/runs`}>Calls</Link>
-                                                            </Button>
-                                                            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:bg-accent hover:text-accent-foreground">
-                                                                <Link href={`/workflow/${agent.workflow_id}`}>Edit</Link>
-                                                            </Button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
+                                                        <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
+                                                            {percent(agent.connect_rate)} connected · {formatDuration(agent.talk_time_seconds)} talk · last {agent.last_call_at ? formatDateTime(agent.last_call_at, timezone) : 'never'}
+                                                        </p>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </div>
+                                    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-b-md border-t border-border bg-border">
+                                        {[
+                                            ['Leads', setup?.crm_contacts ?? 0, '/crm'],
+                                            ['Open follow-ups', setup?.open_tasks ?? 0, '/calendar'],
+                                            ['Campaigns running', setup?.campaigns_running ?? 0, '/campaigns'],
+                                            ['Automations on', setup?.active_automations ?? 0, '/automation'],
+                                        ].map(([label, value, href]) => (
+                                            <Link key={label as string} href={href as string} className="bg-card px-4 py-2.5 transition-colors hover:bg-raised/60">
+                                                <dt className="text-xs text-muted-foreground">{label}</dt>
+                                                <dd className="text-base font-semibold tabular-nums text-foreground">{value}</dd>
+                                            </Link>
+                                        ))}
+                                    </dl>
                                 </div>
-                            )}
-                        </section>
-
-                        {/* Recent calls + setup */}
-                        <section className="grid gap-4 lg:grid-cols-3">
-                            <div className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:col-span-2">
-                                <div className="flex items-center justify-between gap-3">
-                                    <h3 className="text-lg font-semibold text-foreground">Recent calls</h3>
-                                    <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:bg-accent hover:text-accent-foreground">
-                                        <Link href="/usage">All calls<ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
-                                    </Button>
-                                </div>
-                                {data.recent_calls.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">No calls in this period yet.</p>
-                                ) : (
-                                    <ul className="divide-y divide-border/60">
-                                        {data.recent_calls.map((call) => {
-                                            const style = OUTCOME_STYLE[call.outcome];
-                                            const Icon = style.icon;
-                                            return (
-                                                <li key={call.run_id}>
-                                                    <Link href={`/workflow/${call.workflow_id}/run/${call.run_id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-raised/50">
-                                                        <div className="min-w-0 flex-1">
-                                                            <p className="truncate font-medium text-foreground">{call.agent_name} <span className="text-muted-foreground">#{call.run_id}</span></p>
-                                                            <p className="text-xs text-muted-foreground">{formatDateTime(call.created_at, timezone)} · {call.direction}{call.disposition ? ` · ${call.disposition.replace(/[_-]/g, ' ')}` : ''}</p>
-                                                        </div>
-                                                        <span className="text-sm text-secondary-foreground">{call.duration_seconds ? formatDuration(call.duration_seconds) : '—'}</span>
-                                                        <span className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium', style.className)}>
-                                                            <Icon className="h-3 w-3" />{style.label}
-                                                        </span>
-                                                    </Link>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                )}
-                            </div>
-
-                            <div className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-                                <div>
-                                    <h3 className="text-lg font-semibold text-foreground">Setup checklist</h3>
-                                    <p className="text-sm text-muted-foreground">{setupDone} of {setupSteps.length} complete</p>
-                                </div>
-                                <div className="h-1.5 rounded-full bg-raised">
-                                    <div className="h-1.5 rounded-full bg-primary" style={{ width: `${(setupDone / Math.max(1, setupSteps.length)) * 100}%` }} />
-                                </div>
-                                <div className="space-y-2">
-                                    {setupSteps.map((step) => <SetupItem key={step.label} {...step} />)}
-                                </div>
-                            </div>
-                        </section>
+                            </Section>
+                        </div>
                     </>
                 )}
             </div>

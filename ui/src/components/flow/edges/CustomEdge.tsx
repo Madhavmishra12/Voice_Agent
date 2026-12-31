@@ -320,7 +320,7 @@ export default function CustomEdge(props: CustomEdgeProps) {
                                 "flex items-center justify-between px-3 py-2 border-b",
                                 data?.invalid ? "bg-destructive/10 border-destructive/30" : "bg-muted/50 border-border"
                             )}>
-                                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                                <span className="text-xs font-medium text-muted-foreground ">
                                     Condition
                                 </span>
                                 <div className="flex items-center gap-1">
@@ -350,13 +350,13 @@ export default function CustomEdge(props: CustomEdgeProps) {
                             </div>
                         </div>
                     ) : (
-                        /* Simple label shown by default - amber/orange colored pill style */
+                        /* Simple label shown by default: a quiet tag, so the steps stay the focus. */
                         <div className={cn(
-                            "px-3 py-1.5 rounded-full text-xs font-medium shadow-md",
-                            "transition-all duration-200",
+                            "max-w-56 truncate rounded-md border px-2 py-1 text-xs font-medium shadow-sm",
+                            "transition-colors duration-200",
                             data?.invalid
-                                ? "bg-destructive text-destructive-foreground"
-                                : "bg-warning text-[#17130b]"
+                                ? "border-destructive/50 bg-card text-destructive"
+                                : "border-border bg-card text-secondary-foreground hover:border-primary/60 hover:text-foreground"
                         )}>
                             {data?.label || data?.condition || 'No condition'}
                         </div>

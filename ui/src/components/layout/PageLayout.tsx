@@ -14,10 +14,10 @@ export function PageLayout({ title, description, actions, width, children }: {
     children: ReactNode;
 }) {
     return <PageShell width={width}>
-        <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0 flex-1 basis-full sm:basis-64">
-                <h1 className="mb-2 text-3xl font-bold">{title}</h1>
-                {description && <p className="text-muted-foreground">{description}</p>}
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+                {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
             </div>
             {actions && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>

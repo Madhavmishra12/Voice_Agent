@@ -9,12 +9,16 @@ export function BrandLogo({
   className?: string;
   mark?: boolean;
 }) {
+  const base = mark ? "/fcoused-logo" : "/fcoused-wordmark";
+  const classes = cn("w-auto select-none object-contain", mark && "max-w-12", className);
+  // The supplied artwork has a white tagline, so the light theme uses a copy
+  // whose tagline is near-black (public/*-light.png).
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={mark ? "/fcoused-logo.png" : "/fcoused-wordmark.png"}
-      alt="Fcoused — Intelligence Amplified"
-      className={cn("w-auto select-none object-contain", mark && "max-w-12", className)}
-    />
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${base}-light.png`} alt="Fcoused — Intelligence Amplified" className={cn(classes, "dark:hidden")} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${base}.png`} alt="" aria-hidden className={cn(classes, "hidden dark:block")} />
+    </>
   );
 }

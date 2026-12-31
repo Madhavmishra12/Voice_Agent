@@ -79,8 +79,8 @@ export function ConnectionsPanel({ channels, onSave, onDisconnect, onCheck, onTe
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3 rounded-xl border border-border bg-raised p-4 text-sm leading-6 text-muted-foreground">
-        <Plug className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-        <p>Connect each provider with your own account. Secrets are stored for your workspace only and are never shown again after saving. Voice calls use your <Link href="/telephony-configurations" className="font-medium text-primary underline">telephony settings</Link>.</p>
+        <Plug className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+        <p>Connect each provider with your own account. Secrets are stored for your workspace only and are never shown again after saving. Voice calls use your <Link href="/telephony-configurations" className="font-medium text-brand underline">telephony settings</Link>.</p>
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {channels.map((channel) => (
@@ -183,7 +183,7 @@ function ConnectionDialog({ channel, onClose, onSave }: {
             <ol className="list-decimal space-y-1.5 pl-5 text-muted-foreground">
               {SETUP_GUIDES[channel.id].steps.map((step) => <li key={step}>{step}</li>)}
             </ol>
-            <a href={SETUP_GUIDES[channel.id].link.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 font-medium text-primary underline">
+            <a href={SETUP_GUIDES[channel.id].link.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 font-medium text-brand underline">
               {SETUP_GUIDES[channel.id].link.label}<ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>

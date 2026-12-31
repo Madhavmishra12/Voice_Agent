@@ -611,7 +611,7 @@ export default function CampaignDetailPage() {
                                     {campaign.source_type === 'csv' ? (
                                         <button
                                             onClick={handleDownloadCsv}
-                                            className="break-all text-sm text-primary hover:text-gq-gold hover:underline"
+                                            className="break-all text-sm text-brand hover:text-gq-gold hover:underline"
                                         >
                                             {campaign.source_id.split('/').pop()}
                                         </button>
@@ -620,7 +620,7 @@ export default function CampaignDetailPage() {
                                             href={campaign.source_id}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="break-all text-sm text-primary hover:text-gq-gold hover:underline"
+                                            className="break-all text-sm text-brand hover:text-gq-gold hover:underline"
                                         >
                                             {campaign.source_id}
                                         </a>
@@ -633,7 +633,7 @@ export default function CampaignDetailPage() {
                                     {campaign.telephony_configuration_id ? (
                                         <button
                                             onClick={() => router.push(`/telephony-configurations/${campaign.telephony_configuration_id}`)}
-                                            className="text-primary hover:text-gq-gold hover:underline"
+                                            className="text-brand hover:text-gq-gold hover:underline"
                                         >
                                             {campaign.telephony_configuration_name || `Configuration #${campaign.telephony_configuration_id}`}
                                         </button>
@@ -658,7 +658,7 @@ export default function CampaignDetailPage() {
                                     <dd className="mt-1">
                                         <button
                                             onClick={() => router.push(`/campaigns/${campaign.parent_campaign_id}`)}
-                                            className="text-primary hover:text-gq-gold hover:underline"
+                                            className="text-brand hover:text-gq-gold hover:underline"
                                         >
                                             Campaign #{campaign.parent_campaign_id}
                                         </button>
@@ -671,7 +671,7 @@ export default function CampaignDetailPage() {
                                     <dd className="mt-1">
                                         <button
                                             onClick={() => router.push(`/campaigns/${campaign.redialed_campaign_id}`)}
-                                            className="text-primary hover:text-gq-gold hover:underline"
+                                            className="text-brand hover:text-gq-gold hover:underline"
                                         >
                                             Campaign #{campaign.redialed_campaign_id}
                                         </button>

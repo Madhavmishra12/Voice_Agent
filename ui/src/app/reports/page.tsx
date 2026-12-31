@@ -120,24 +120,20 @@ function MetricCard({
   title,
   value,
   detail,
-  icon: Icon,
-  accent,
 }: {
   title: string;
   value: string;
   detail: string;
-  icon: LucideIcon;
-  accent: string;
+  /** Not drawn: a number needs no icon (ui/DESIGN.md). Kept so callers compile. */
+  icon?: LucideIcon;
+  accent?: string;
 }) {
   return (
     <Card className="overflow-hidden">
-      <CardContent className="flex items-start justify-between gap-4 p-5">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight">{value}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-        </div>
-        <span className={`rounded-xl p-2.5 ${accent}`}><Icon className="h-5 w-5" /></span>
+      <CardContent className="p-4">
+        <p className="text-sm text-muted-foreground">{title}</p>
+        <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{value}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
       </CardContent>
     </Card>
   );
@@ -312,7 +308,7 @@ export default function ReportsPage() {
       <section className="space-y-6">
         <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Vidya · LBS</p>
+            <p className="text-xs font-medium text-muted-foreground">Vidya · LBS</p>
             <h2 className="text-lg font-semibold">{periodLabel}</h2>
             <p className="text-sm text-muted-foreground">Report day is calculated in {timezone} time.</p>
           </div>
@@ -356,7 +352,7 @@ export default function ReportsPage() {
             <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" />Parent satisfaction</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-brand" />Parent satisfaction</CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-6 md:grid-cols-[0.8fr_1.2fr]">
                   <div className="flex min-h-44 flex-col justify-center rounded-xl bg-muted/50 p-5">

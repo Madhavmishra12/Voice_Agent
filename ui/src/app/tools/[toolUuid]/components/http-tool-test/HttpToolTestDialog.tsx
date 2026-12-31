@@ -325,7 +325,7 @@ export function HttpToolTestDialog({
 
                     <div className="space-y-6 overflow-y-auto pr-1">
                         <div className="rounded-lg border bg-muted/40 p-4">
-                            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                            <p className="mb-2 text-xs font-medium text-muted-foreground">
                                 Request
                             </p>
                             <div className="flex items-start gap-3">

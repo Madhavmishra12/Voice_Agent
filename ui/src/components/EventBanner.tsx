@@ -137,7 +137,7 @@ export function EventBanner() {
                 className="signal-pulse block h-1.5 w-1.5 shrink-0 rounded-full bg-cta"
               />
             )}
-            <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-cta sm:text-[10px]">
+            <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-brand sm:text-[10px]">
               {event.eyebrow ? (
                 event.eyebrow
               ) : (
@@ -184,7 +184,7 @@ export function EventBanner() {
             read as one control repeated. Inverting on hover keeps it the
             loudest thing in the bar at the moment of intent. group-hover, not
             hover, because the whole bar is the link. */}
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-cta px-2.5 py-1 text-[11px] font-medium text-cta transition-colors duration-150 group-hover:bg-cta group-hover:text-cta-foreground sm:px-3 sm:py-1.5 sm:text-[12px] md:ml-0">
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-cta px-2.5 py-1 text-[11px] font-medium text-brand transition-colors duration-150 group-hover:bg-cta group-hover:text-cta-foreground sm:px-3 sm:py-1.5 sm:text-[12px] md:ml-0">
           <span>{event.cta}</span>
           <span aria-hidden>→</span>
         </span>

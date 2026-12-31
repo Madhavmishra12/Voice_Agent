@@ -114,8 +114,8 @@ export default function DialerPage() {
         <PageLayout title="Dialer" description="Call any number or CRM lead with one of your AI agents. The agent talks; the call is recorded and logged.">
             {(noTelephony || noAgents) && (
                 <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm leading-6 text-foreground">
-                    {noTelephony && <p>Add a phone provider in <Link href="/telephony-configurations" className="font-medium text-primary hover:underline">Telephony</Link> before you can place calls.</p>}
-                    {noAgents && <p>Create a voice agent in <Link href="/workflow/create" className="font-medium text-primary hover:underline">AI Agents</Link> first.</p>}
+                    {noTelephony && <p>Add a phone provider in <Link href="/telephony-configurations" className="font-medium text-brand hover:underline">Telephony</Link> before you can place calls.</p>}
+                    {noAgents && <p>Create a voice agent in <Link href="/workflow/create" className="font-medium text-brand hover:underline">AI Agents</Link> first.</p>}
                 </div>
             )}
 
@@ -143,7 +143,7 @@ export default function DialerPage() {
                     </div>
 
                     <div className="rounded-2xl border border-border bg-raised/60 p-4 text-center">
-                        {contact && <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">{contact.name}</p>}
+                        {contact && <p className="text-xs font-medium text-brand">{contact.name}</p>}
                         <div className="flex items-center gap-2">
                             <Input aria-label="Phone number" value={number} onChange={(e) => { setContact(null); setNumber(e.target.value); }} placeholder="+91 98765 43210" className="h-14 border-0 bg-transparent text-center text-2xl font-semibold tracking-wide text-foreground shadow-none focus-visible:ring-0" />
                             <Button variant="ghost" size="icon" aria-label="Delete digit" className="text-muted-foreground hover:bg-accent" onClick={() => { setContact(null); setNumber((prev) => prev.slice(0, -1)); }}><Delete className="h-5 w-5" /></Button>
@@ -184,7 +184,7 @@ export default function DialerPage() {
                     {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-foreground">{error}</p>}
                     {started && (
                         <p className="rounded-xl border border-success/25 bg-success/5 px-4 py-3 text-sm text-foreground">
-                            Calling now. <Link href={`/workflow/${started.workflowId}/run/${started.runId}`} className="font-medium text-primary hover:underline">Open call #{started.runId}</Link>
+                            Calling now. <Link href={`/workflow/${started.workflowId}/run/${started.runId}`} className="font-medium text-brand hover:underline">Open call #{started.runId}</Link>
                         </p>
                     )}
 
@@ -212,15 +212,15 @@ export default function DialerPage() {
                                 const DirectionIcon = call.direction === "inbound" ? PhoneIncoming : PhoneOutgoing;
                                 return (
                                     <li key={call.run_id} className="flex items-center gap-3 py-3">
-                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-primary"><DirectionIcon className="h-4 w-4" /></span>
+                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-brand"><DirectionIcon className="h-4 w-4" /></span>
                                         <Link href={`/workflow/${call.workflow_id}/run/${call.run_id}`} className="min-w-0 flex-1">
-                                            <p className="truncate font-medium text-foreground hover:text-primary">{call.customer_name || call.phone || "Unknown number"}</p>
+                                            <p className="truncate font-medium text-foreground hover:text-brand">{call.customer_name || call.phone || "Unknown number"}</p>
                                             <p className="truncate text-xs text-muted-foreground">{formatDateTime(call.created_at)} · {call.agent_name} · {call.source}</p>
                                         </Link>
                                         <span className="hidden text-sm text-secondary-foreground sm:inline">{duration(call.duration_seconds)}</span>
                                         <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium", style.className)}><Icon className="h-3 w-3" />{style.label}</span>
                                         {call.phone && (
-                                            <Button variant="ghost" size="icon" aria-label={`Call ${call.phone} again`} className="text-muted-foreground hover:bg-accent hover:text-primary" onClick={() => { setContact(null); setNumber(call.phone ?? ""); }}>
+                                            <Button variant="ghost" size="icon" aria-label={`Call ${call.phone} again`} className="text-muted-foreground hover:bg-accent hover:text-brand" onClick={() => { setContact(null); setNumber(call.phone ?? ""); }}>
                                                 <Phone className="h-4 w-4" />
                                             </Button>
                                         )}

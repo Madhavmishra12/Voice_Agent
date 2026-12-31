@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CheckCircle2, FileText, FlaskConical, FolderOpen, Globe, HardDrive, HelpCircle, Loader2, Plus, RefreshCw, Trash2, XCircle } from "lucide-react";
+import { BookOpen, FileText, FlaskConical, FolderOpen, Globe, HardDrive, HelpCircle, Loader2, Plus, RefreshCw, Trash2, XCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -193,7 +193,7 @@ export default function KnowledgeBasesPage() {
                                 style={{ gridTemplateColumns: COLUMNS }}
                             >
                                 <div className="flex min-w-0 items-center gap-3">
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-raised text-primary"><BookOpen className="h-4 w-4" /></span>
+                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-raised text-brand"><BookOpen className="h-4 w-4" /></span>
                                     <div className="min-w-0">
                                         <p className="truncate font-medium text-foreground">{kb.name}</p>
                                         <p className="truncate text-xs text-muted-foreground">{kb.description || "No description"}</p>
@@ -203,13 +203,12 @@ export default function KnowledgeBasesPage() {
                                 <div>
                                     <StatusPill tone={STATUS[kb.status].tone}>
                                         {kb.status === "processing" && <Loader2 className="h-3 w-3 animate-spin" />}
-                                        {kb.status === "ready" && <CheckCircle2 className="h-3 w-3" />}
                                         {STATUS[kb.status].label}
                                     </StatusPill>
                                 </div>
                                 <span className="text-sm text-muted-foreground">{kb.created_at ? formatDateTime(kb.created_at, timezone) : "—"}</span>
                                 <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-                                    <Button variant="outline" size="sm" className="rounded-lg" onClick={() => router.push(`/files/${kb.uuid}`)}>
+                                    <Button variant="outline" size="sm" onClick={() => router.push(`/files/${kb.uuid}`)}>
                                         <FolderOpen className="mr-1.5 h-3.5 w-3.5" /> View Files
                                     </Button>
                                     <Button variant="outline" size="sm" className="rounded-lg" onClick={() => setTesting(kb)}>

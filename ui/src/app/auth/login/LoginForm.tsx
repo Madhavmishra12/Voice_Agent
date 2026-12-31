@@ -82,16 +82,13 @@ export function LoginForm({ signupEnabled }: { signupEnabled: boolean }) {
 
   return (
     <AuthShell>
-      <div className="space-y-1.5 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gq-gold">Welcome back</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Sign in to Fcoused</h1>
-        <p className="text-sm text-muted-foreground">
-          Continue to your workspace and put AI to work.
-        </p>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+        <p className="text-sm text-muted-foreground">Welcome back. Continue to your Fcoused workspace.</p>
       </div>
 
       {sessionExpired && (
-        <p role="status" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p role="status" className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           Your session expired. Sign in again to continue your setup.
         </p>
       )}
@@ -125,9 +122,9 @@ export function LoginForm({ signupEnabled }: { signupEnabled: boolean }) {
       </form>
 
       {signupEnabled && (
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
-          <Link href="/auth/signup" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link href="/auth/signup" className="font-medium text-brand underline-offset-4 hover:underline">
             Sign up
           </Link>
         </p>

@@ -113,18 +113,18 @@ export default function CalendarPage() {
             description="Follow-ups, callbacks and payment due dates in one view. Automations and your team add tasks here."
             actions={<Button onClick={() => setDialog({ open: true, task: null })}><Plus className="mr-1 h-4 w-4" />New task</Button>}
         >
-            <div className="grid gap-3 sm:grid-cols-3">
+            <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
                 {[
-                    { label: "Open follow-ups", value: openTasks.length },
-                    { label: "Overdue", value: overdue },
-                    { label: "Payments & quotes due", value: documents.length },
+                    { label: "open follow-ups", value: openTasks.length },
+                    { label: "overdue", value: overdue },
+                    { label: "payments and quotes due", value: documents.length },
                 ].map((tile) => (
-                    <div key={tile.label} className="rounded-2xl border border-border bg-card p-4">
-                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{tile.label}</p>
-                        <p className={cn("mt-2 text-2xl font-bold text-foreground", tile.label === "Overdue" && tile.value > 0 && "text-destructive")}>{tile.value}</p>
+                    <div key={tile.label} className="flex items-baseline gap-2">
+                        <dd className={cn("text-lg font-semibold tabular-nums text-foreground", tile.label === "overdue" && tile.value > 0 && "text-destructive")}>{tile.value}</dd>
+                        <dt className="text-muted-foreground">{tile.label}</dt>
                     </div>
                 ))}
-            </div>
+            </dl>
 
             {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-foreground">{error}</p>}
 
@@ -138,7 +138,7 @@ export default function CalendarPage() {
                             <Button variant="ghost" size="icon" aria-label="Next month" className="text-muted-foreground hover:bg-accent" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight className="h-4 w-4" /></Button>
                         </div>
                     </div>
-                    <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                    <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
                         {WEEKDAYS.map((d) => <div key={d} className="py-2">{d}</div>)}
                     </div>
                     {loading ? (
@@ -183,7 +183,7 @@ export default function CalendarPage() {
                             {selectedEntries.map((entry) => entry.kind === "task" ? (
                                 <li key={`t${entry.task.id}`} className="flex items-start gap-3 rounded-xl border border-border bg-raised/50 p-3">
                                     <button type="button" aria-label={entry.task.status === "done" ? "Mark as open" : "Mark as done"} onClick={() => void toggleDone(entry.task)} className="mt-0.5">
-                                        {entry.task.status === "done" ? <CheckCircle2 className="h-5 w-5 text-success" /> : <Circle className="h-5 w-5 text-muted-foreground hover:text-primary" />}
+                                        {entry.task.status === "done" ? <CheckCircle2 className="h-5 w-5 text-success" /> : <Circle className="h-5 w-5 text-muted-foreground hover:text-brand" />}
                                     </button>
                                     <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setDialog({ open: true, task: entry.task })}>
                                         <p className={cn("font-medium text-foreground", entry.task.status === "done" && "text-muted-foreground line-through")}>{entry.task.title}</p>

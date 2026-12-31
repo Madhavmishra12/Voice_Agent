@@ -36,7 +36,7 @@ export function LeadsTable({ data, viewerEmail, onOpen, onEdit, onDelete, onStag
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[960px] text-left text-sm">
-        <thead className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
+        <thead className="border-b border-border text-xs text-muted-foreground">
           <tr>
             <th className="px-4 py-3 font-medium">Lead</th>
             <th className="px-4 py-3 font-medium">Contact</th>

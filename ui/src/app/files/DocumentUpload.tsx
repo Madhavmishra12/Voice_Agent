@@ -170,7 +170,7 @@ export default function DocumentUpload({ onUploadSuccess, knowledgeBaseUuid }: D
       <div className="space-y-4">
         {/* Selected file info */}
         <div className="flex items-center gap-3 p-3 border rounded-lg bg-muted/30">
-          <FileText className="w-8 h-8 text-primary flex-shrink-0" />
+          <FileText className="w-8 h-8 text-brand flex-shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="font-medium truncate">{selectedFile.name}</p>
             <p className="text-xs text-muted-foreground">

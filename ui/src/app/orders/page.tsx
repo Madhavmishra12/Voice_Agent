@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Bot, Loader2, Phone, Plus, RefreshCw, Search, Settings2, ShoppingBag, Store, Truck } from "lucide-react";
+import { AlertTriangle, Loader2, Phone, Plus, RefreshCw, Search, Settings2, Store, Truck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -39,6 +39,7 @@ export default function OrdersPage() {
     const [settings, setSettings] = useState<OrderSettings | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [agents, setAgents] = useState<{ id: number; name: string }[]>([]);
+    const [onlyReview, setOnlyReview] = useState(false);
 
     const load = useCallback(async () => {
         setError(null);
@@ -118,126 +119,183 @@ export default function OrdersPage() {
     const reviewCount = orders.filter((o) => o.needs_review && o.status !== "cancelled").length;
     const openCount = orders.filter((o) => !["completed", "cancelled"].includes(o.status)).length;
     const agentNames = agents.filter((a) => settings?.workflow_ids.includes(a.id)).map((a) => a.name);
+    const shown = onlyReview ? orders.filter((o) => o.needs_review && o.status !== "cancelled") : orders;
+    const filtered = day !== "all" || status !== "all" || Boolean(search) || onlyReview;
 
     return (
         <PageLayout
             title="Orders"
-            description="Orders your AI agent takes on calls appear here a few seconds after the call ends, linked to the customer's lead."
+            description={agentNames.length
+                ? <>Taken on calls by <span className="text-foreground">{agentNames.join(", ")}</span>. New orders show up a few seconds after the call ends.</>
+                : "Orders your AI agent takes on calls show up here a few seconds after the call ends."}
             actions={
                 <div className="flex gap-2">
-                    <Button variant="outline" className="border-border" onClick={() => setSettingsOpen(true)}><Settings2 className="mr-1 h-4 w-4" />Order agents</Button>
-                    <Button onClick={() => setCreating(true)}><Plus className="mr-1 h-4 w-4" />New order</Button>
+                    <Button variant="ghost" onClick={() => setSettingsOpen(true)}><Settings2 className="h-4 w-4" />Order agents</Button>
+                    <Button onClick={() => setCreating(true)}><Plus className="h-4 w-4" />New order</Button>
                 </div>
             }
         >
-            {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-foreground">{error}</p>}
+            {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-foreground">{error}</p>}
 
             {settings && settings.workflow_ids.length === 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground">
                     <span>No agent takes orders yet. Pick the agent that answers your shop&apos;s phone.</span>
-                    <Button size="sm" variant="outline" className="border-border" onClick={() => setSettingsOpen(true)}>Choose agent</Button>
+                    <Button size="sm" variant="outline" onClick={() => setSettingsOpen(true)}>Choose agent</Button>
                 </div>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-border bg-card p-4">
-                    <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">Open orders</p>
-                    <p className="mt-1 text-2xl font-semibold text-foreground">{openCount}</p>
+            <div className="space-y-3">
+                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-border">
+                    <nav aria-label="Orders by day" className="-mb-px flex gap-5">
+                        {DAYS.map((d) => (
+                            <button key={d.id} type="button" aria-pressed={day === d.id} onClick={() => setDay(d.id)}
+                                className={cn("border-b-2 pb-2.5 text-sm transition-colors",
+                                    day === d.id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                                {d.label}
+                            </button>
+                        ))}
+                    </nav>
+                    <p className="pb-2.5 text-sm text-muted-foreground">
+                        <span className="font-medium tabular-nums text-foreground">{openCount}</span> open
+                        {reviewCount > 0 && (
+                            <>
+                                <span className="mx-2 text-border">|</span>
+                                <button type="button" aria-pressed={onlyReview} onClick={() => setOnlyReview((v) => !v)}
+                                    className={cn("inline-flex items-center gap-1 text-warning underline-offset-4 hover:underline", onlyReview && "underline")}>
+                                    <AlertTriangle className="h-3.5 w-3.5" /><span className="tabular-nums">{reviewCount}</span> need a check
+                                </button>
+                            </>
+                        )}
+                    </p>
                 </div>
-                <div className="rounded-2xl border border-border bg-card p-4">
-                    <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">Need a check</p>
-                    <p className={cn("mt-1 text-2xl font-semibold", reviewCount ? "text-amber-400" : "text-foreground")}>{reviewCount}</p>
-                </div>
-                <div className="rounded-2xl border border-border bg-card p-4">
-                    <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">Taking orders</p>
-                    <p className="mt-1 flex items-center gap-2 truncate text-sm font-medium text-foreground"><Bot className="h-4 w-4 shrink-0 text-primary" />{agentNames.length ? agentNames.join(", ") : "No agent chosen"}</p>
-                </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
-                    {DAYS.map((d) => (
-                        <button key={d.id} type="button" aria-pressed={day === d.id} onClick={() => setDay(d.id)}
-                            className={cn("rounded-lg px-3 py-1.5 text-sm transition", day === d.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-                            {d.label}
-                        </button>
-                    ))}
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search order no., name or phone" className={cn(FIELD, "pl-9")} />
+                    </div>
+                    <Select value={status} onValueChange={(value) => setStatus(value as OrderStatus | "all")}>
+                        <SelectTrigger className={cn(FIELD, "w-40")} aria-label="Status"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Any status</SelectItem>
+                            {ORDER_STATUSES.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <Button variant="ghost" size="icon" aria-label="Refresh" className="ml-auto" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
                 </div>
-                <Select value={status} onValueChange={(value) => setStatus(value as OrderStatus | "all")}>
-                    <SelectTrigger className={cn(FIELD, "w-40")} aria-label="Status"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Any status</SelectItem>
-                        {ORDER_STATUSES.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-                <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Order no., name or phone" className={cn(FIELD, "pl-9")} />
-                </div>
-                <Button variant="ghost" size="icon" aria-label="Refresh" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
             </div>
 
             {loading ? (
-                <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading…</div>
-            ) : orders.length === 0 ? (
-                <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card/60 py-20 text-center">
-                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-primary"><ShoppingBag className="h-7 w-7" /></span>
-                    <p className="mt-4 font-semibold text-foreground">No orders {day === "all" && status === "all" && !search ? "yet" : "match these filters"}</p>
-                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">Call your shop number and order something: the AI agent writes it down here.</p>
+                <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading orders…</div>
+            ) : shown.length === 0 ? (
+                <div className="rounded-md border border-dashed border-border px-6 py-16 text-center">
+                    <p className="font-medium text-foreground">{filtered ? "No orders match these filters" : "No orders yet"}</p>
+                    <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                        {filtered ? "Try another day or status, or clear the search." : "Call your shop number and order something: the AI agent writes it down here."}
+                    </p>
                 </div>
             ) : (
-                <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-                    <table className="w-full min-w-[860px] text-sm">
-                        <thead>
-                            <tr className="border-b border-border text-left text-xs uppercase tracking-[0.12em] text-muted-foreground">
-                                <th className="px-4 py-3 font-semibold">Order</th>
-                                <th className="px-4 py-3 font-semibold">Customer</th>
-                                <th className="px-4 py-3 font-semibold">Items</th>
-                                <th className="px-4 py-3 font-semibold">Needed</th>
-                                <th className="px-4 py-3 text-right font-semibold">Total</th>
-                                <th className="px-4 py-3 font-semibold">Status</th>
+                <>
+                {/* Phones: one card per order; the table needs a wide screen. */}
+                <ul className="divide-y divide-border/70 rounded-md border border-border md:hidden">
+                    {shown.map((order) => {
+                        const review = order.needs_review && order.status !== "cancelled";
+                        return (
+                            <li key={order.id} className={cn("border-l-2", review ? "border-l-warning" : "border-l-transparent", order.status === "cancelled" && "opacity-60")}>
+                                <button type="button" className="w-full px-4 pt-3 text-left" onClick={() => setEditing(order)}>
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <p className="truncate font-medium text-foreground">{order.customer_name || "Unknown caller"}</p>
+                                        <p className="shrink-0 font-medium tabular-nums text-foreground">{order.total !== null ? formatMoney(order.total, order.currency) : "—"}</p>
+                                    </div>
+                                    <p className="mt-0.5 line-clamp-2 text-sm text-secondary-foreground">{summarizeItems(order.items) || "—"}</p>
+                                    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                                        <span className="font-mono">{order.number}</span>
+                                        <span>{formatNeeded(order)}</span>
+                                        <span className="flex items-center gap-1">{order.fulfilment === "delivery" ? <><Truck className="h-3 w-3" />Delivery</> : <><Store className="h-3 w-3" />Pickup</>}</span>
+                                    </p>
+                                    {review && (
+                                        <p className="mt-1 flex items-center gap-1 text-xs font-medium text-warning"><AlertTriangle className="h-3 w-3 shrink-0" />Needs a check</p>
+                                    )}
+                                </button>
+                                <div className="px-2 pb-2 pt-1">
+                                    <Select value={order.status} onValueChange={(value) => void changeStatus(order, value as OrderStatus)}>
+                                        <SelectTrigger aria-label={`Status of ${order.number}`} className="h-8 w-36 border-transparent bg-transparent px-2 text-sm shadow-none dark:bg-transparent">
+                                            <span className="flex items-center gap-2">
+                                                <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", statusInfo(order.status).dot)} />
+                                                <SelectValue />
+                                            </span>
+                                        </SelectTrigger>
+                                        <SelectContent>{ORDER_STATUSES.map((st) => <SelectItem key={st.id} value={st.id}>{st.label}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+
+                <div className="hidden overflow-x-auto rounded-md border border-border md:block">
+                    <table className="w-full min-w-[880px] text-sm">
+                        <thead className="bg-card">
+                            <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                                <th className="w-36 px-4 py-2.5 font-medium">Order</th>
+                                <th className="px-4 py-2.5 font-medium">Customer</th>
+                                <th className="px-4 py-2.5 font-medium">Items</th>
+                                <th className="px-4 py-2.5 font-medium">Needed</th>
+                                <th className="px-4 py-2.5 text-right font-medium">Total</th>
+                                <th className="w-40 px-4 py-2.5 font-medium">Status</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            {orders.map((order) => (
-                                <tr key={order.id} className="cursor-pointer border-b border-border/60 align-top last:border-0 hover:bg-raised/50" onClick={() => setEditing(order)}>
-                                    <td className="px-4 py-3">
-                                        <p className="font-medium text-foreground">{order.number}</p>
-                                        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                                            {order.source === "phone" ? <><Phone className="h-3 w-3" />AI call</> : "Added by hand"}
-                                        </p>
-                                        {order.needs_review && (
-                                            <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-400" title={order.review_reason}>
-                                                <AlertTriangle className="h-3 w-3" />Check
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <p className="font-medium text-foreground">{order.customer_name || "—"}</p>
-                                        <p className="text-xs text-muted-foreground">{order.customer_phone || ""}</p>
-                                    </td>
-                                    <td className="max-w-xs px-4 py-3 text-secondary-foreground"><p className="line-clamp-3">{summarizeItems(order.items) || "—"}</p></td>
-                                    <td className="px-4 py-3">
-                                        <p className={cn("text-foreground", !order.needed_at && "text-muted-foreground")}>{formatNeeded(order)}</p>
-                                        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                                            {order.fulfilment === "delivery" ? <><Truck className="h-3 w-3" />Delivery</> : <><Store className="h-3 w-3" />Pickup</>}
-                                        </p>
-                                    </td>
-                                    <td className="px-4 py-3 text-right">
-                                        <p className="font-medium text-foreground">{order.total !== null ? formatMoney(order.total, order.currency) : "—"}</p>
-                                        {order.payment_method && <p className="text-xs text-muted-foreground">{PAYMENT_LABELS[order.payment_method]}</p>}
-                                    </td>
-                                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                                        <Select value={order.status} onValueChange={(value) => void changeStatus(order, value as OrderStatus)}>
-                                            <SelectTrigger aria-label={`Status of ${order.number}`} className={cn("h-8 w-36 rounded-full border text-xs font-medium", statusInfo(order.status).className)}><SelectValue /></SelectTrigger>
-                                            <SelectContent>{ORDER_STATUSES.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </td>
-                                </tr>
-                            ))}
+                        <tbody className="divide-y divide-border/70">
+                            {shown.map((order) => {
+                                const review = order.needs_review && order.status !== "cancelled";
+                                return (
+                                    <tr key={order.id}
+                                        className={cn("cursor-pointer align-top transition-colors hover:bg-raised/60", order.status === "cancelled" && "opacity-60")}
+                                        onClick={() => setEditing(order)}>
+                                        <td className={cn("border-l-2 px-4 py-3", review ? "border-l-warning" : "border-l-transparent")}>
+                                            <p className="font-mono text-[13px] font-medium text-foreground">{order.number}</p>
+                                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                                                {order.source === "phone" ? <><Phone className="h-3 w-3" />AI call</> : "Added by hand"}
+                                            </p>
+                                            {review && (
+                                                <p className="mt-1 flex items-center gap-1 whitespace-nowrap text-xs font-medium text-warning" title={order.review_reason}>
+                                                    <AlertTriangle className="h-3 w-3 shrink-0" />Needs a check
+                                                </p>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <p className="font-medium text-foreground">{order.customer_name || "Unknown caller"}</p>
+                                            <p className="font-mono text-xs tabular-nums text-muted-foreground">{order.customer_phone || ""}</p>
+                                        </td>
+                                        <td className="max-w-sm px-4 py-3 text-secondary-foreground"><p className="line-clamp-2 leading-relaxed">{summarizeItems(order.items) || "—"}</p></td>
+                                        <td className="whitespace-nowrap px-4 py-3">
+                                            <p className={cn("text-foreground", !order.needed_at && "text-muted-foreground")}>{formatNeeded(order)}</p>
+                                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                                                {order.fulfilment === "delivery" ? <><Truck className="h-3 w-3" />Delivery</> : <><Store className="h-3 w-3" />Pickup</>}
+                                            </p>
+                                        </td>
+                                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                                            <p className="font-medium tabular-nums text-foreground">{order.total !== null ? formatMoney(order.total, order.currency) : "—"}</p>
+                                            {order.payment_method && <p className="text-xs text-muted-foreground">{PAYMENT_LABELS[order.payment_method]}</p>}
+                                        </td>
+                                        <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
+                                            <Select value={order.status} onValueChange={(value) => void changeStatus(order, value as OrderStatus)}>
+                                                <SelectTrigger aria-label={`Status of ${order.number}`} className="h-8 w-36 border-transparent bg-transparent px-2 text-sm shadow-none hover:border-border dark:bg-transparent">
+                                                    <span className="flex items-center gap-2">
+                                                        <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", statusInfo(order.status).dot)} />
+                                                        <SelectValue />
+                                                    </span>
+                                                </SelectTrigger>
+                                                <SelectContent>{ORDER_STATUSES.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}</SelectContent>
+                                            </Select>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
+                </>
             )}
 
             <OrderDialog open={creating || editing !== null} order={editing} onClose={() => { setEditing(null); setCreating(false); }} onSave={saveOrder} />
@@ -253,7 +311,7 @@ export default function OrdersPage() {
                             <div className="max-h-60 space-y-2 overflow-y-auto">
                                 {agents.length === 0 && <p className="text-sm text-muted-foreground">No agents yet.</p>}
                                 {agents.map((agent) => (
-                                    <label key={agent.id} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm text-foreground">
+                                    <label key={agent.id} className="flex items-center gap-3 rounded-md border border-border px-3 py-2 text-sm text-foreground">
                                         <Checkbox checked={settings.workflow_ids.includes(agent.id)} onCheckedChange={(checked) => setSettings({ ...settings, workflow_ids: checked ? [...settings.workflow_ids, agent.id] : settings.workflow_ids.filter((id) => id !== agent.id) })} />
                                         {agent.name}
                                     </label>

@@ -132,7 +132,7 @@ function transcriptTextFromLogs(logs: WorkflowRunLogs | null) {
 function MetricCard({ label, value }: { label: string; value: string }) {
     return (
         <div className="rounded-xl border border-border bg-muted/40 px-4 py-3">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+            <p className="text-xs font-medium text-muted-foreground">{label}</p>
             <p className="mt-2 text-lg font-semibold text-foreground">{value}</p>
         </div>
     );
@@ -154,7 +154,7 @@ function CopyDebugIdButton({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
             <div className="min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+                <p className="text-xs font-medium text-muted-foreground">{label}</p>
                 <p className="font-mono text-sm font-semibold text-foreground">{value}</p>
             </div>
             <Button
@@ -826,11 +826,11 @@ export default function WorkflowRunPage() {
                             <div className="min-w-0 flex-1 space-y-2">
                                 {workflowName && (
                                     <div className="flex min-w-0 items-center gap-3">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-brand">
                                             <Bot className="h-5 w-5" />
                                         </div>
                                         <div className="min-w-0">
-                                            <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                                            <p className="text-xs font-medium text-muted-foreground">
                                                 Agent
                                             </p>
                                             <p className="truncate text-xl font-semibold text-foreground">
